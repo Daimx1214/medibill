@@ -1,9 +1,13 @@
-// MUSHTAQ MEDICINE COMPANY - FRONTEND ENGINE
+// LIAQUAT TRADERS - FRONTEND ENGINE
 let currentPosItems = [];
 let currentPurchaseItems = [];
+let currentReturnItems = [];
+let currentPurchaseReturnItems = [];
 let allProductsList = [];
 let allCustomersList = [];
 let allSuppliersList = [];
+let allCompaniesList = [];
+let allSalesmenList = [];
 let currentUserRole = 'NOT LOGGED IN'; // ADMIN, OPERATOR or NOT LOGGED IN
 
 let selectedCustomerPrevPrices = {};
@@ -14,7 +18,8 @@ let currentSearchMatches = [];
 // Modules an OPERATOR (counter staff) is not allowed to open
 const OPERATOR_RESTRICTED_TABS = [
   'purchases', 'suppliers', 'salesmen', 'chart_accounts', 'supplier_ledger', 'cash_payment',
-  'journal_voucher', 'trial_balance', 'trading_account', 'balance_update'
+  'journal_voucher', 'trial_balance', 'trading_account', 'balance_update', 'voucher_history',
+  'purchase_return', 'credit_note', 'debit_note', 'cash_book', 'party_balances', 'salesman_statement'
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -26,6 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupKeyboardShortcuts();
   setupPosEnterKeyNavigation();
   setupPurchaseForm();
+  setupReturnForm();
   window.addEventListener('afterprint', clearPrintMode);
   const pwd = document.getElementById('login-password');
   if (pwd) pwd.focus();
@@ -61,6 +67,14 @@ function postJson(url, body) {
   return api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 }
 
+function putJson(url, body) {
+  return api(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+function deleteJson(url) {
+  return api(url, { method: 'DELETE' });
+}
+
 function emptyRow(colspan, text) {
   return `<tr><td colspan="${colspan}" class="text-center">${esc(text)}</td></tr>`;
 }
@@ -76,14 +90,16 @@ function setupPosEnterKeyNavigation() {
   const batchInput = document.getElementById('pos-item-batch');
   const qtyInput = document.getElementById('pos-item-qty');
   const discInput = document.getElementById('pos-item-disc');
+  const bonusInput = document.getElementById('pos-item-bonus');
 
   const goTo = (el) => { if (el) { el.focus(); if (el.select) el.select(); } };
 
   if (rateInput) rateInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goTo(batchInput); } });
   if (batchInput) batchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goTo(qtyInput); } });
   if (qtyInput) qtyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goTo(discInput); } });
-  if (discInput) {
-    discInput.addEventListener('keydown', (e) => {
+  if (discInput) discInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goTo(bonusInput); } });
+  if (bonusInput) {
+    bonusInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
         if (addPosItem() && searchInput) searchInput.focus();
@@ -246,6 +262,15 @@ function openTab(tabId) {
   if (tabId === 'top_ten') loadTopTenReport();
   if (tabId === 'expiry_report') loadExpiryReport();
   if (tabId === 'barcode_stickers') populateBarcodeStickerSelect();
+  if (tabId === 'voucher_history') loadVoucherHistory();
+  if (tabId === 'sale_return') { loadCustomers(); loadProducts(); }
+  if (tabId === 'purchase_return') { loadSuppliers(); loadProducts(); }
+  if (tabId === 'credit_note') { loadCustomers(); loadSuppliers().then(() => loadNoteParties('cn')); }
+  if (tabId === 'debit_note') { loadCustomers(); loadSuppliers().then(() => loadNoteParties('dn')); }
+  if (tabId === 'stock_ledger') loadProducts();
+  if (tabId === 'cash_book') loadCashBook();
+  if (tabId === 'salesman_statement') loadSalesmen();
+  if (tabId === 'party_balances') loadPartyBalances();
 }
 
 function refreshCurrentTab() {
@@ -293,8 +318,9 @@ function findProductByScan(query) {
   return { product: null, ambiguous: partial.length > 1 ? partial.length : 0 };
 }
 
+// Total units of a product already in the bill, including free bonus units
 function qtyInBill(productId) {
-  return currentPosItems.filter((i) => i.product_id === productId).reduce((s, i) => s + i.qty, 0);
+  return currentPosItems.filter((i) => i.product_id === productId).reduce((s, i) => s + i.qty + (i.bonus || 0), 0);
 }
 
 function handleBarcodeScan(e) {
@@ -318,7 +344,7 @@ function handleBarcodeScan(e) {
       existing.qty += 1;
       existing.net_total = existing.rate * existing.qty;
     } else {
-      currentPosItems.push({ product_id: prod.id, product_name: prod.name, rate: prod.retail_price, qty: 1, discount_per: 0, net_total: prod.retail_price });
+      currentPosItems.push({ product_id: prod.id, product_name: prod.name, batch_no: '', rate: prod.retail_price, qty: 1, bonus: 0, discount_per: 0, net_total: prod.retail_price });
     }
     renderPosItems();
     msg.innerText = `Scanned: ${prod.name} (Added)`;
@@ -342,7 +368,7 @@ function populateBarcodeStickerSelect() {
 function stickerHtml(prod, svgId, small) {
   return `
     <div class="barcode-sticker" style="width: ${small ? 180 : 230}px; ${small ? '' : 'border: 2px solid #000; padding: 6px;'}">
-      <div style="font-weight: bold; font-size: ${small ? 10 : 11}px; text-transform: uppercase; color: #000080;">MUSHTAQ MEDICINE CO.</div>
+      <div style="font-weight: bold; font-size: ${small ? 10 : 11}px; text-transform: uppercase; color: #000080;">LIAQUAT TRADERS</div>
       <div style="font-size: ${small ? 9 : 10}px; margin: 2px 0;">${esc(prod.name)}</div>
       <svg id="${svgId}"></svg>
       <div style="font-weight: bold; font-size: ${small ? 10 : 11}px; margin-top: 2px;">MRP: ${money(prod.retail_price)}</div>
@@ -369,7 +395,7 @@ function previewBarcodeSticker() {
   }
   previewBox.innerHTML = stickerHtml(prod, 'barcode-svg-preview', false);
   if (!drawBarcode('#barcode-svg-preview', prod.code, false)) {
-    previewBox.innerHTML += '<div style="color:#800000; font-weight:bold;">Barcode library not loaded (needs internet for JsBarcode CDN).</div>';
+    previewBox.innerHTML += '<div style="color:#800000; font-weight:bold;">Barcode library not loaded (JsBarcode.all.min.js missing).</div>';
   }
 }
 
@@ -377,7 +403,7 @@ function generateBarcodeStickers() {
   const prodId = document.getElementById('sticker-item-select').value;
   const prod = allProductsList.find((p) => String(p.id) === prodId);
   if (!prod) { alert('Please select a product item.'); return; }
-  if (!window.JsBarcode) { alert('Barcode library (JsBarcode) is not loaded. It is loaded from the internet, please check the connection.'); return; }
+  if (!window.JsBarcode) { alert('Barcode library (JsBarcode) is not loaded. JsBarcode.all.min.js file public folder me honi chahiye.'); return; }
 
   const qty = Math.min(Math.max(parseInt(document.getElementById('sticker-qty').value, 10) || 1, 1), 500);
   const sheetContent = document.getElementById('printable-barcodes-content');
@@ -406,7 +432,7 @@ async function loadProducts() {
 function renderProductsTable(products) {
   const tbody = document.getElementById('products-tbody');
   if (!tbody) return;
-  if (!products || products.length === 0) { tbody.innerHTML = emptyRow(10, 'No products found in database.'); return; }
+  if (!products || products.length === 0) { tbody.innerHTML = emptyRow(11, 'No products found in database.'); return; }
 
   tbody.innerHTML = products.map((p) => {
     const low = p.stock_qty <= p.min_stock;
@@ -422,6 +448,10 @@ function renderProductsTable(products) {
       <td style="font-weight:bold; color: ${low ? '#800000' : '#000'}">${esc(p.stock_qty)}</td>
       <td>${esc(p.rack_no || 'N/A')}</td>
       <td>${low ? '<span style="color:#800000; font-weight:bold;">Low Stock</span>' : 'In Stock'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="openEditProduct(${p.id})">Edit</button>
+        <button class="btn btn-danger" style="padding:1px 6px; font-size:10px;" onclick="deleteProduct(${p.id})">Delete</button>
+      </td>
     </tr>`;
   }).join('');
 }
@@ -438,7 +468,7 @@ function filterProductsTable() {
 function populateProductSelects() {
   const optionsHtml = '<option value="">Select medicine item...</option>' + allProductsList.map((p) =>
     `<option value="${p.id}">[${esc(p.code)}] ${esc(p.name)} (${esc(p.company_name || 'N/A')}) - Rs ${esc(p.retail_price)} | Stock: ${esc(p.stock_qty)}</option>`).join('');
-  ['pos-item-select', 'pur-item-select'].forEach((id) => {
+  ['pos-item-select', 'pur-item-select', 'ret-item-select', 'pret-item-select', 'stock-ledger-product'].forEach((id) => {
     const sel = document.getElementById(id);
     if (!sel) return;
     const current = sel.value;
@@ -447,56 +477,143 @@ function populateProductSelects() {
   });
 }
 
+function openAddProduct() {
+  document.getElementById('edit-prod-id').value = '';
+  document.getElementById('product-modal-title').innerText = 'ADD NEW PRODUCT ITEM';
+  document.getElementById('new-prod-stock-group').style.display = '';
+  ['new-prod-name', 'new-prod-code', 'new-prod-rack', 'new-prod-company'].forEach((id) => { document.getElementById(id).value = ''; });
+  document.getElementById('new-prod-unit').value = 'Box';
+  document.getElementById('new-prod-pack').value = '1x10';
+  document.getElementById('new-prod-tp').value = '0.00';
+  document.getElementById('new-prod-rp').value = '0.00';
+  document.getElementById('new-prod-stock').value = '0';
+  document.getElementById('new-prod-min').value = '10';
+  openModal('modal-add-product');
+}
+
+function openEditProduct(id) {
+  const p = allProductsList.find((x) => x.id === id);
+  if (!p) return;
+  document.getElementById('edit-prod-id').value = p.id;
+  document.getElementById('product-modal-title').innerText = 'EDIT PRODUCT ITEM';
+  // Stock is changed through purchase/sale/return entries, not by editing here
+  document.getElementById('new-prod-stock-group').style.display = 'none';
+  document.getElementById('new-prod-name').value = p.name || '';
+  document.getElementById('new-prod-code').value = p.code || '';
+  document.getElementById('new-prod-rack').value = p.rack_no || '';
+  document.getElementById('new-prod-company').value = p.company_name || '';
+  document.getElementById('new-prod-unit').value = p.unit || 'Box';
+  document.getElementById('new-prod-pack').value = p.pack_size || '';
+  document.getElementById('new-prod-tp').value = p.purchase_rate;
+  document.getElementById('new-prod-rp').value = p.retail_price;
+  document.getElementById('new-prod-min').value = p.min_stock;
+  openModal('modal-add-product');
+}
+
 async function saveNewProduct() {
   const val = (id) => document.getElementById(id).value;
   const name = val('new-prod-name').trim();
   if (!name) { alert('Please enter Product Name.'); return; }
+  const editId = val('edit-prod-id');
+  const payload = {
+    name,
+    code: val('new-prod-code').trim(),
+    rack_no: val('new-prod-rack').trim(),
+    company_name: val('new-prod-company').trim(),
+    unit: val('new-prod-unit'),
+    pack_size: val('new-prod-pack'),
+    purchase_rate: parseFloat(val('new-prod-tp')) || 0,
+    retail_price: parseFloat(val('new-prod-rp')) || 0,
+    min_stock: parseInt(val('new-prod-min'), 10) || 10
+  };
 
   try {
-    await postJson('/api/products', {
-      name,
-      company_name: val('new-prod-company').trim(),
-      unit: val('new-prod-unit'),
-      pack_size: val('new-prod-pack'),
-      purchase_rate: parseFloat(val('new-prod-tp')) || 0,
-      retail_price: parseFloat(val('new-prod-rp')) || 0,
-      stock_qty: parseInt(val('new-prod-stock'), 10) || 0,
-      min_stock: parseInt(val('new-prod-min'), 10) || 10
-    });
+    if (editId) {
+      await putJson(`/api/products/${editId}`, payload);
+      alert('Product updated successfully!');
+    } else {
+      payload.stock_qty = parseInt(val('new-prod-stock'), 10) || 0;
+      const r = await postJson('/api/products', payload);
+      alert(`Product saved successfully!\nCode: ${r.code}`);
+    }
     closeModal('modal-add-product');
-    ['new-prod-name', 'new-prod-company'].forEach((id) => { document.getElementById(id).value = ''; });
     await loadProducts();
-    alert('Product saved successfully!');
   } catch (err) { alert('Error saving product: ' + err.message); }
+}
+
+async function deleteProduct(id) {
+  const p = allProductsList.find((x) => x.id === id);
+  if (!confirm(`Delete product "${p ? p.name : id}"?\n\nNote: products with sale/purchase history cannot be deleted.`)) return;
+  try {
+    await deleteJson(`/api/products/${id}`);
+    await loadProducts();
+    alert('Product deleted successfully!');
+  } catch (err) { alert(err.message); }
 }
 
 // ---------------- COMPANIES ----------------
 async function loadCompanies() {
   try {
-    const companies = await api('/api/companies');
+    allCompaniesList = await api('/api/companies');
+    // Company name suggestions in the Add/Edit Product form
+    const dl = document.getElementById('company-names-list');
+    if (dl) dl.innerHTML = allCompaniesList.map((c) => `<option value="${esc(c.name)}">`).join('');
     const tbody = document.getElementById('companies-tbody');
     if (!tbody) return;
-    if (companies.length === 0) { tbody.innerHTML = emptyRow(4, 'No companies found.'); return; }
-    tbody.innerHTML = companies.map((c) => `
+    if (allCompaniesList.length === 0) { tbody.innerHTML = emptyRow(5, 'No companies found.'); return; }
+    tbody.innerHTML = allCompaniesList.map((c) => `
       <tr>
         <td><strong>${esc(c.code)}</strong></td>
         <td>${esc(c.name)}</td>
         <td>${esc(c.address || 'N/A')}</td>
         <td>${esc(c.phone || 'N/A')}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="openEditCompany(${c.id})">Edit</button>
+          <button class="btn btn-danger" style="padding:1px 6px; font-size:10px;" onclick="deleteCompany(${c.id})">Delete</button>
+        </td>
       </tr>`).join('');
   } catch (err) { console.error('Error loading companies:', err); }
+}
+
+function openAddCompany() {
+  document.getElementById('edit-cmp-id').value = '';
+  document.getElementById('company-modal-title').innerText = 'ADD NEW COMPANY TITLE';
+  ['new-cmp-name', 'new-cmp-addr', 'new-cmp-phone'].forEach((id) => { document.getElementById(id).value = ''; });
+  openModal('modal-add-company');
+}
+
+function openEditCompany(id) {
+  const c = allCompaniesList.find((x) => x.id === id);
+  if (!c) return;
+  document.getElementById('edit-cmp-id').value = c.id;
+  document.getElementById('company-modal-title').innerText = 'EDIT COMPANY TITLE';
+  document.getElementById('new-cmp-name').value = c.name || '';
+  document.getElementById('new-cmp-addr').value = c.address || '';
+  document.getElementById('new-cmp-phone').value = c.phone || '';
+  openModal('modal-add-company');
 }
 
 async function saveNewCompany() {
   const name = document.getElementById('new-cmp-name').value.trim();
   if (!name) { alert('Please enter Company Name.'); return; }
+  const editId = document.getElementById('edit-cmp-id').value;
+  const payload = { name, address: document.getElementById('new-cmp-addr').value, phone: document.getElementById('new-cmp-phone').value };
   try {
-    await postJson('/api/companies', { name, address: document.getElementById('new-cmp-addr').value, phone: document.getElementById('new-cmp-phone').value });
+    if (editId) { await putJson(`/api/companies/${editId}`, payload); alert('Company updated successfully!'); }
+    else { await postJson('/api/companies', payload); alert('Company created successfully!'); }
     closeModal('modal-add-company');
-    ['new-cmp-name', 'new-cmp-addr', 'new-cmp-phone'].forEach((id) => { document.getElementById(id).value = ''; });
     loadCompanies();
-    alert('Company created successfully!');
   } catch (err) { alert('Error saving company: ' + err.message); }
+}
+
+async function deleteCompany(id) {
+  const c = allCompaniesList.find((x) => x.id === id);
+  if (!confirm(`Delete company "${c ? c.name : id}"?`)) return;
+  try {
+    await deleteJson(`/api/companies/${id}`);
+    loadCompanies();
+    alert('Company deleted successfully!');
+  } catch (err) { alert(err.message); }
 }
 
 // ---------------- CUSTOMERS ----------------
@@ -511,7 +628,7 @@ async function loadCustomers() {
 function renderCustomersTable(customers) {
   const tbody = document.getElementById('customers-tbody');
   if (!tbody) return;
-  if (!customers || customers.length === 0) { tbody.innerHTML = emptyRow(7, 'No customers registered.'); return; }
+  if (!customers || customers.length === 0) { tbody.innerHTML = emptyRow(8, 'No customers registered.'); return; }
   tbody.innerHTML = customers.map((c) => `
     <tr>
       <td><strong>${esc(c.code)}</strong></td>
@@ -521,6 +638,10 @@ function renderCustomersTable(customers) {
       <td>${esc(c.phone || 'N/A')}</td>
       <td>${money(c.credit_limit)}</td>
       <td style="font-weight:bold; color: ${c.balance > 0 ? '#800000' : '#000'}">${money(c.balance)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="openEditCustomer(${c.id})">Edit</button>
+        <button class="btn btn-danger" style="padding:1px 6px; font-size:10px;" onclick="deleteCustomer(${c.id})">Delete</button>
+      </td>
     </tr>`).join('');
 }
 
@@ -536,6 +657,7 @@ function populateCustomerSelects() {
   fillSelect('pos-customer', 'Cash Customer', allCustomersList, (c) => `${c.name} (${c.city || 'Local'}) - Bal: Rs ${Number(c.balance).toFixed(2)}`);
   fillSelect('ledger-cust-select', 'Select Customer', allCustomersList, (c) => `${c.name} (${c.code})`);
   fillSelect('crv-party', 'Select Customer', allCustomersList, (c) => `${c.name} - Balance: Rs ${Number(c.balance).toFixed(2)}`);
+  fillSelect('ret-customer', 'Cash Customer', allCustomersList, (c) => `${c.name} - Balance: Rs ${Number(c.balance).toFixed(2)}`);
 }
 
 async function loadCustomerLedger() {
@@ -543,8 +665,11 @@ async function loadCustomerLedger() {
   const tbody = document.getElementById('customer-ledger-tbody');
   if (!select || !tbody) return;
   if (!select.value) { tbody.innerHTML = emptyRow(6, 'Select customer to view statement.'); return; }
+  const from = (document.getElementById('ledger-cust-from') || {}).value || '';
+  const to = (document.getElementById('ledger-cust-to') || {}).value || '';
+  const qs = (from || to) ? `?from=${from}&to=${to}` : '';
   try {
-    renderLedgerRows(tbody, await api(`/api/ledger/customer/${select.value}`));
+    renderLedgerRows(tbody, await api(`/api/ledger/customer/${select.value}${qs}`));
   } catch (err) { tbody.innerHTML = emptyRow(6, 'Error: ' + err.message); }
 }
 
@@ -568,17 +693,63 @@ function ledgerRowHtml(r) {
     </tr>`;
 }
 
+function openAddCustomer() {
+  document.getElementById('edit-cust-id').value = '';
+  document.getElementById('customer-modal-title').innerText = 'ADD NEW CUSTOMER / PARTY';
+  ['new-cust-name', 'new-cust-area', 'new-cust-phone', 'new-cust-city'].forEach((id) => { document.getElementById(id).value = ''; });
+  document.getElementById('new-cust-credit').value = '0';
+  document.getElementById('new-cust-opening').value = '0';
+  openModal('modal-add-customer');
+}
+
+function openEditCustomer(id) {
+  const c = allCustomersList.find((x) => x.id === id);
+  if (!c) return;
+  document.getElementById('edit-cust-id').value = c.id;
+  document.getElementById('customer-modal-title').innerText = 'EDIT CUSTOMER / PARTY';
+  document.getElementById('new-cust-name').value = c.name || '';
+  document.getElementById('new-cust-area').value = c.area || '';
+  document.getElementById('new-cust-phone').value = c.phone || '';
+  document.getElementById('new-cust-city').value = c.city || '';
+  document.getElementById('new-cust-credit').value = c.credit_limit || 0;
+  document.getElementById('new-cust-opening').value = c.opening_balance || 0;
+  openModal('modal-add-customer');
+}
+
 async function saveNewCustomer() {
   const val = (id) => document.getElementById(id).value;
   const name = val('new-cust-name').trim();
   if (!name) { alert('Please enter Customer Name.'); return; }
+  const editId = val('edit-cust-id');
   try {
-    await postJson('/api/customers', { name, area: val('new-cust-area'), phone: val('new-cust-phone'), city: val('new-cust-city'), credit_limit: parseFloat(val('new-cust-credit')) || 0 });
+    if (editId) {
+      await putJson(`/api/customers/${editId}`, {
+        name, area: val('new-cust-area'), phone: val('new-cust-phone'), city: val('new-cust-city'),
+        credit_limit: parseFloat(val('new-cust-credit')) || 0,
+        opening_balance: parseFloat(val('new-cust-opening')) || 0
+      });
+      alert('Customer updated successfully!');
+    } else {
+      await postJson('/api/customers', {
+        name, area: val('new-cust-area'), phone: val('new-cust-phone'), city: val('new-cust-city'),
+        credit_limit: parseFloat(val('new-cust-credit')) || 0,
+        balance: parseFloat(val('new-cust-opening')) || 0
+      });
+      alert('Customer created successfully!');
+    }
     closeModal('modal-add-customer');
-    ['new-cust-name', 'new-cust-area', 'new-cust-phone'].forEach((id) => { document.getElementById(id).value = ''; });
     loadCustomers();
-    alert('Customer created successfully!');
   } catch (err) { alert('Error saving customer: ' + err.message); }
+}
+
+async function deleteCustomer(id) {
+  const c = allCustomersList.find((x) => x.id === id);
+  if (!confirm(`Delete customer "${c ? c.name : id}"?\n\nNote: customers with invoices/vouchers cannot be deleted.`)) return;
+  try {
+    await deleteJson(`/api/customers/${id}`);
+    loadCustomers();
+    alert('Customer deleted successfully!');
+  } catch (err) { alert(err.message); }
 }
 
 // ---------------- SUPPLIERS ----------------
@@ -587,6 +758,7 @@ async function loadSuppliers() {
     allSuppliersList = await api('/api/suppliers');
     renderSuppliersTable(allSuppliersList);
     fillSelect('pur-supplier', 'Select Supplier', allSuppliersList, (s) => s.name);
+    fillSelect('pret-supplier', 'Select Supplier', allSuppliersList, (s) => `${s.name} - Payable: Rs ${Number(s.balance).toFixed(2)}`);
     fillSelect('ledger-supp-select', 'Select Supplier', allSuppliersList, (s) => `${s.name} (${s.code})`);
     fillSelect('cpv-party', 'Select Supplier', allSuppliersList, (s) => `${s.name} - Payable: Rs ${Number(s.balance).toFixed(2)}`);
   } catch (err) { console.error('Error loading suppliers:', err); }
@@ -595,7 +767,7 @@ async function loadSuppliers() {
 function renderSuppliersTable(suppliers) {
   const tbody = document.getElementById('suppliers-tbody');
   if (!tbody) return;
-  if (!suppliers.length) { tbody.innerHTML = emptyRow(5, 'No suppliers registered.'); return; }
+  if (!suppliers.length) { tbody.innerHTML = emptyRow(6, 'No suppliers registered.'); return; }
   tbody.innerHTML = suppliers.map((s) => `
     <tr>
       <td><strong>${esc(s.code)}</strong></td>
@@ -603,6 +775,10 @@ function renderSuppliersTable(suppliers) {
       <td>${esc(s.address || 'N/A')}</td>
       <td>${esc(s.phone || 'N/A')}</td>
       <td>${money(s.balance)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="openEditSupplier(${s.id})">Edit</button>
+        <button class="btn btn-danger" style="padding:1px 6px; font-size:10px;" onclick="deleteSupplier(${s.id})">Delete</button>
+      </td>
     </tr>`).join('');
 }
 
@@ -611,40 +787,132 @@ async function loadSupplierLedger() {
   const tbody = document.getElementById('supplier-ledger-tbody');
   if (!select || !tbody) return;
   if (!select.value) { tbody.innerHTML = emptyRow(6, 'Select supplier to view statement.'); return; }
+  const from = (document.getElementById('ledger-supp-from') || {}).value || '';
+  const to = (document.getElementById('ledger-supp-to') || {}).value || '';
+  const qs = (from || to) ? `?from=${from}&to=${to}` : '';
   try {
-    renderLedgerRows(tbody, await api(`/api/ledger/supplier/${select.value}`));
+    renderLedgerRows(tbody, await api(`/api/ledger/supplier/${select.value}${qs}`));
   } catch (err) { tbody.innerHTML = emptyRow(6, 'Error: ' + err.message); }
+}
+
+function openAddSupplier() {
+  document.getElementById('edit-supp-id').value = '';
+  document.getElementById('supplier-modal-title').innerText = 'ADD NEW SUPPLIER';
+  ['new-supp-name', 'new-supp-address', 'new-supp-phone'].forEach((id) => { document.getElementById(id).value = ''; });
+  document.getElementById('new-supp-opening').value = '0';
+  openModal('modal-add-supplier');
+}
+
+function openEditSupplier(id) {
+  const s = allSuppliersList.find((x) => x.id === id);
+  if (!s) return;
+  document.getElementById('edit-supp-id').value = s.id;
+  document.getElementById('supplier-modal-title').innerText = 'EDIT SUPPLIER';
+  document.getElementById('new-supp-name').value = s.name || '';
+  document.getElementById('new-supp-address').value = s.address || '';
+  document.getElementById('new-supp-phone').value = s.phone || '';
+  document.getElementById('new-supp-opening').value = s.opening_balance || 0;
+  openModal('modal-add-supplier');
 }
 
 async function saveNewSupplier() {
   const val = (id) => document.getElementById(id).value;
   const name = val('new-supp-name').trim();
   if (!name) { alert('Please enter Supplier Name.'); return; }
+  const editId = val('edit-supp-id');
   try {
-    await postJson('/api/suppliers', { name, address: val('new-supp-address'), phone: val('new-supp-phone') });
+    if (editId) {
+      await putJson(`/api/suppliers/${editId}`, {
+        name, address: val('new-supp-address'), phone: val('new-supp-phone'),
+        opening_balance: parseFloat(val('new-supp-opening')) || 0
+      });
+      alert('Supplier updated successfully!');
+    } else {
+      await postJson('/api/suppliers', {
+        name, address: val('new-supp-address'), phone: val('new-supp-phone'),
+        balance: parseFloat(val('new-supp-opening')) || 0
+      });
+      alert('Supplier registered successfully!');
+    }
     closeModal('modal-add-supplier');
-    ['new-supp-name', 'new-supp-address', 'new-supp-phone'].forEach((id) => { document.getElementById(id).value = ''; });
     loadSuppliers();
-    alert('Supplier registered successfully!');
   } catch (err) { alert('Error saving supplier: ' + err.message); }
+}
+
+async function deleteSupplier(id) {
+  const s = allSuppliersList.find((x) => x.id === id);
+  if (!confirm(`Delete supplier "${s ? s.name : id}"?\n\nNote: suppliers with purchase bills/vouchers cannot be deleted.`)) return;
+  try {
+    await deleteJson(`/api/suppliers/${id}`);
+    loadSuppliers();
+    alert('Supplier deleted successfully!');
+  } catch (err) { alert(err.message); }
 }
 
 // ---------------- SALESMEN ----------------
 async function loadSalesmen() {
   try {
-    const salesmen = await api('/api/salesmen');
-    fillSelect('pos-salesman', 'House Account', salesmen, (sm) => sm.name);
+    allSalesmenList = await api('/api/salesmen');
+    fillSelect('pos-salesman', 'House Account', allSalesmenList, (sm) => sm.name);
+    fillSelect('sm-statement-select', 'Select Salesman', allSalesmenList, (sm) => `${sm.name} (${sm.code})`);
     const tbody = document.getElementById('salesmen-tbody');
     if (tbody) {
-      tbody.innerHTML = salesmen.length ? salesmen.map((sm) => `
+      tbody.innerHTML = allSalesmenList.length ? allSalesmenList.map((sm) => `
         <tr>
           <td><strong>${esc(sm.code)}</strong></td>
           <td>${esc(sm.name)}</td>
           <td>${esc(sm.phone || 'N/A')}</td>
           <td>${esc(sm.commission_rate)}%</td>
-        </tr>`).join('') : emptyRow(4, 'No salesmen registered.');
+          <td style="white-space:nowrap;">
+            <button class="btn btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="openEditSalesman(${sm.id})">Edit</button>
+            <button class="btn btn-danger" style="padding:1px 6px; font-size:10px;" onclick="deleteSalesman(${sm.id})">Delete</button>
+          </td>
+        </tr>`).join('') : emptyRow(5, 'No salesmen registered. Click "Add New Salesman" to add one.');
     }
   } catch (err) { console.error('Error loading salesmen:', err); }
+}
+
+function openAddSalesman() {
+  document.getElementById('edit-sm-id').value = '';
+  document.getElementById('salesman-modal-title').innerText = 'ADD NEW SALESMAN';
+  ['new-sm-name', 'new-sm-phone'].forEach((id) => { document.getElementById(id).value = ''; });
+  document.getElementById('new-sm-commission').value = '0';
+  openModal('modal-add-salesman');
+}
+
+function openEditSalesman(id) {
+  const sm = allSalesmenList.find((x) => x.id === id);
+  if (!sm) return;
+  document.getElementById('edit-sm-id').value = sm.id;
+  document.getElementById('salesman-modal-title').innerText = 'EDIT SALESMAN';
+  document.getElementById('new-sm-name').value = sm.name || '';
+  document.getElementById('new-sm-phone').value = sm.phone || '';
+  document.getElementById('new-sm-commission').value = sm.commission_rate || 0;
+  openModal('modal-add-salesman');
+}
+
+async function saveNewSalesman() {
+  const val = (id) => document.getElementById(id).value;
+  const name = val('new-sm-name').trim();
+  if (!name) { alert('Please enter Salesman Name.'); return; }
+  const editId = val('edit-sm-id');
+  const payload = { name, phone: val('new-sm-phone'), commission_rate: parseFloat(val('new-sm-commission')) || 0 };
+  try {
+    if (editId) { await putJson(`/api/salesmen/${editId}`, payload); alert('Salesman updated successfully!'); }
+    else { await postJson('/api/salesmen', payload); alert('Salesman created successfully!'); }
+    closeModal('modal-add-salesman');
+    loadSalesmen();
+  } catch (err) { alert('Error saving salesman: ' + err.message); }
+}
+
+async function deleteSalesman(id) {
+  const sm = allSalesmenList.find((x) => x.id === id);
+  if (!confirm(`Delete salesman "${sm ? sm.name : id}"?`)) return;
+  try {
+    await deleteJson(`/api/salesmen/${id}`);
+    loadSalesmen();
+    alert('Salesman deleted successfully!');
+  } catch (err) { alert(err.message); }
 }
 
 // ---------------- POS BILLING & CUSTOMER ENGINE ----------------
@@ -751,9 +1019,8 @@ function renderMedicineSearchDropdown(queryText) {
     return;
   }
 
-  // Requirement 1 & 2 ("Second Item Automatically Open"):
-  // Automatically select/highlight 2nd item (index 1) if available, else 1st item (index 0)
-  searchSelectedIndex = currentSearchMatches.length >= 2 ? 1 : 0;
+  // Highlight the FIRST match so pressing Enter selects the medicine at the top
+  searchSelectedIndex = 0;
 
   dropdown.innerHTML = currentSearchMatches.map((p, idx) => {
     const isSelected = idx === searchSelectedIndex ? 'selected' : '';
@@ -866,7 +1133,8 @@ function updatePosMedicineDetails(prod) {
   }
 
   if (batchInput) {
-    batchInput.value = prod.current_batch || 'FIFO Auto';
+    // Blank batch = earliest-expiry batch is deducted automatically (FIFO)
+    batchInput.value = prod.current_batch || '';
   }
 }
 
@@ -900,14 +1168,16 @@ function addPosItem() {
 
   const prod = selectedMedicineForPos;
   const rate = parseFloat(document.getElementById('pos-item-price').value);
-  const batchNo = (document.getElementById('pos-item-batch').value || '').trim() || prod.current_batch || 'FIFO Auto';
+  const batchNo = (document.getElementById('pos-item-batch').value || '').trim();
   const qty = parseInt(document.getElementById('pos-item-qty').value, 10);
+  const bonus = parseInt(document.getElementById('pos-item-bonus').value, 10) || 0;
   const disc = parseFloat(document.getElementById('pos-item-disc').value) || 0;
 
   if (!(rate >= 0)) { alert('Please enter a valid rate.'); return false; }
   if (!(qty > 0)) { alert('Quantity must be at least 1.'); return false; }
+  if (bonus < 0) { alert('Bonus cannot be negative.'); return false; }
   if (disc < 0 || disc > 100) { alert('Discount must be between 0 and 100 %.'); return false; }
-  if (qtyInBill(prod.id) + qty > prod.stock_qty) {
+  if (qtyInBill(prod.id) + qty + bonus > prod.stock_qty) {
     alert(`Not enough stock for ${prod.name}.\nAvailable: ${prod.stock_qty}, already in bill: ${qtyInBill(prod.id)}.`);
     return false;
   }
@@ -915,9 +1185,11 @@ function addPosItem() {
   const gross = rate * qty;
   const netLineTotal = gross - gross * (disc / 100);
 
-  const existing = currentPosItems.find((i) => i.product_id === prod.id && i.rate === rate && i.batch_no === batchNo);
+  const existing = currentPosItems.find((i) => i.product_id === prod.id && i.rate === rate && (i.batch_no || '') === batchNo);
   if (existing) {
     existing.qty += qty;
+    existing.bonus = (existing.bonus || 0) + bonus;
+    existing.discount_per = disc; // newly entered discount applies to the merged line
     existing.net_total = existing.rate * existing.qty * (1 - existing.discount_per / 100);
   } else {
     currentPosItems.push({
@@ -926,6 +1198,7 @@ function addPosItem() {
       rate,
       batch_no: batchNo,
       qty,
+      bonus,
       discount_per: disc,
       net_total: netLineTotal
     });
@@ -943,6 +1216,7 @@ function addPosItem() {
   document.getElementById('pos-item-batch').value = '';
   document.getElementById('pos-item-qty').value = '1';
   document.getElementById('pos-item-disc').value = '0';
+  document.getElementById('pos-item-bonus').value = '0';
 
   const searchInput = document.getElementById('pos-med-search');
   if (searchInput) searchInput.focus();
@@ -955,9 +1229,9 @@ function renderPosItems() {
   if (!tbody) return;
 
   if (currentPosItems.length === 0) {
-    tbody.innerHTML = emptyRow(8, 'No items added to current sale invoice.');
+    tbody.innerHTML = emptyRow(9, 'No items added to current sale invoice.');
   } else {
-    // Header columns: S.No | Product Title | Rate (Rs) | Batch No | Qty | Disc % | Net Amount (Rs) | Action
+    // Header columns: S.No | Product Title | Rate (Rs) | Batch No | Qty | Bonus | Disc % | Net Amount (Rs) | Action
     tbody.innerHTML = currentPosItems.map((item, index) => `
       <tr>
         <td style="text-align:center;">${index + 1}</td>
@@ -971,7 +1245,10 @@ function renderPosItems() {
           <input type="text" class="inline-edit-input" value="${esc(item.batch_no || '')}" placeholder="FIFO Auto" oninput="updatePosItemInline(${index}, 'batch_no', this.value)">
         </td>
         <td>
-          <input type="number" min="1" class="inline-edit-input" value="${item.qty}" oninput="updatePosItemInline(${index}, 'qty', this.value)">
+          <input type="number" min="1" class="inline-edit-input" id="pos-qty-${index}" value="${item.qty}" oninput="updatePosItemInline(${index}, 'qty', this.value)">
+        </td>
+        <td>
+          <input type="number" min="0" class="inline-edit-input" id="pos-bonus-${index}" value="${item.bonus || 0}" oninput="updatePosItemInline(${index}, 'bonus', this.value)">
         </td>
         <td>
           <input type="number" min="0" max="100" class="inline-edit-input" value="${item.discount_per}" oninput="updatePosItemInline(${index}, 'discount_per', this.value)">
@@ -995,11 +1272,17 @@ function updatePosItemInline(index, field, value) {
     item.rate = Math.max(0, parseFloat(value) || 0);
   } else if (field === 'batch_no') {
     item.batch_no = value;
-  } else if (field === 'qty') {
-    item.qty = Math.max(1, parseInt(value, 10) || 1);
+  } else if (field === 'qty' || field === 'bonus') {
     const prod = allProductsList.find((p) => p.id === item.product_id);
+    const wanted = field === 'qty' ? Math.max(1, parseInt(value, 10) || 1) : Math.max(0, parseInt(value, 10) || 0);
+    item[field] = wanted;
+    // Clamp to available stock right away instead of letting the whole bill fail at save
     if (prod && qtyInBill(item.product_id) > prod.stock_qty) {
-      alert(`Quantity exceeds available stock for ${prod.name}.\nAvailable: ${prod.stock_qty}`);
+      const excess = qtyInBill(item.product_id) - prod.stock_qty;
+      item[field] = Math.max(field === 'qty' ? 1 : 0, wanted - excess);
+      const input = document.getElementById(field === 'qty' ? `pos-qty-${index}` : `pos-bonus-${index}`);
+      if (input) input.value = item[field];
+      alert(`Stock limit for ${prod.name}: available ${prod.stock_qty}. Quantity adjusted to what is in stock.`);
     }
   } else if (field === 'discount_per') {
     item.discount_per = Math.min(Math.max(parseFloat(value) || 0, 0), 100);
@@ -1080,6 +1363,13 @@ async function saveAndPrintPosBill(printType) {
   } else {
     if (!custId) { alert('Credit sale needs a registered customer. Please select a customer.'); return; }
     paidAmount = Math.min(received, net);
+    // Credit-limit warning (warn only, the cashier/admin can still proceed)
+    const cust = allCustomersList.find((c) => String(c.id) === String(custId));
+    const due = net - paidAmount;
+    if (cust && Number(cust.credit_limit) > 0 && Number(cust.balance) + due > Number(cust.credit_limit)) {
+      const ok = confirm(`Credit limit warning!\n\n${cust.name} ka current balance: ${money(cust.balance)}\nIs bill ka udhaar: ${money(due)}\nCredit limit: ${money(cust.credit_limit)}\n\nLimit se zyada ho jayega. Phir bhi bill save karun?`);
+      if (!ok) return;
+    }
   }
 
   try {
@@ -1093,14 +1383,15 @@ async function saveAndPrintPosBill(printType) {
       paid_amount: paidAmount,
       payment_mode: payMode
     });
-    triggerInvoicePrint(result.invoice_no, custName, payMode, currentPosItems, result.gross, result.discount, result.net, printType, localDate());
+    triggerInvoicePrint(result.invoice_no, custName, payMode, result.items || currentPosItems,
+      result.gross, result.discount, result.net, printType, localDate(), result.paid, result.due);
     clearPosBill();
     loadProducts();
     loadCustomers();
   } catch (err) { alert('Error saving invoice: ' + err.message); }
 }
 
-function triggerInvoicePrint(invNo, customer, payment, items, gross, disc, net, printType, date) {
+function triggerInvoicePrint(invNo, customer, payment, items, gross, disc, net, printType, date, paid, due) {
   document.getElementById('print-inv-no').innerText = invNo;
   document.getElementById('print-date').innerText = date || localDate();
   document.getElementById('print-customer').innerText = customer;
@@ -1108,19 +1399,336 @@ function triggerInvoicePrint(invNo, customer, payment, items, gross, disc, net, 
   document.getElementById('print-items-tbody').innerHTML = items.map((item) => `
     <tr>
       <td>${esc(item.product_name)}</td>
+      <td>${esc(item.batch_no || '-')}</td>
+      <td>${esc(item.expiry_date || '-')}</td>
       <td>${esc(item.qty)}</td>
+      <td>${esc(item.bonus || 0)}</td>
       <td>${money(item.rate)}</td>
+      <td>${esc(item.discount_per || 0)}%</td>
       <td>${money(item.net_total)}</td>
     </tr>`).join('');
   document.getElementById('print-gross').innerText = money(gross);
   document.getElementById('print-discount').innerText = money(disc);
   document.getElementById('print-net').innerText = money(net);
+  document.getElementById('print-paid').innerText = money(paid === undefined ? net : paid);
+  document.getElementById('print-due').innerText = money(due || 0);
 
   const area = document.getElementById('printable-area');
   area.classList.toggle('thermal', printType === 'Thermal');
   document.body.classList.add('printing-invoice');
   window.print();
   clearPrintMode();
+}
+
+// ---------------- SALE RETURNS (WAPSI) ----------------
+function setupReturnForm() {
+  const sel = document.getElementById('ret-item-select');
+  if (sel) {
+    sel.addEventListener('change', () => {
+      const prod = allProductsList.find((p) => String(p.id) === sel.value);
+      if (prod) document.getElementById('ret-item-price').value = Number(prod.retail_price).toFixed(2);
+    });
+  }
+  const pretSel = document.getElementById('pret-item-select');
+  if (pretSel) {
+    pretSel.addEventListener('change', () => {
+      const prod = allProductsList.find((p) => String(p.id) === pretSel.value);
+      if (prod) document.getElementById('pret-item-price').value = Number(prod.purchase_rate).toFixed(2);
+    });
+  }
+}
+
+function addReturnItem() {
+  const prodId = document.getElementById('ret-item-select').value;
+  const prod = allProductsList.find((p) => String(p.id) === prodId);
+  if (!prod) { alert('Please select a product.'); return; }
+  const rate = parseFloat(document.getElementById('ret-item-price').value);
+  const qty = parseInt(document.getElementById('ret-item-qty').value, 10);
+  const disc = parseFloat(document.getElementById('ret-item-disc').value) || 0;
+  if (!(rate >= 0)) { alert('Please enter a valid rate.'); return; }
+  if (!(qty > 0)) { alert('Quantity must be at least 1.'); return; }
+  if (disc < 0 || disc > 100) { alert('Discount must be between 0 and 100 %.'); return; }
+
+  currentReturnItems.push({
+    product_id: prod.id,
+    product_name: prod.name,
+    batch_no: document.getElementById('ret-item-batch').value.trim(),
+    rate, qty, discount_per: disc,
+    net_total: rate * qty * (1 - disc / 100)
+  });
+  renderReturnItems();
+  document.getElementById('ret-item-select').value = '';
+  document.getElementById('ret-item-batch').value = '';
+  document.getElementById('ret-item-price').value = '0.00';
+  document.getElementById('ret-item-qty').value = '1';
+  document.getElementById('ret-item-disc').value = '0';
+}
+
+function removeReturnItem(idx) {
+  currentReturnItems.splice(idx, 1);
+  renderReturnItems();
+}
+
+function renderReturnItems() {
+  const tbody = document.getElementById('ret-items-tbody');
+  if (!tbody) return;
+  let gross = 0, net = 0;
+  currentReturnItems.forEach((i) => { gross += i.rate * i.qty; net += i.net_total; });
+  document.getElementById('ret-gross').innerText = money(gross);
+  document.getElementById('ret-discount').innerText = money(gross - net);
+  document.getElementById('ret-net').innerText = money(net);
+  if (currentReturnItems.length === 0) { tbody.innerHTML = emptyRow(8, 'No return items added.'); return; }
+  tbody.innerHTML = currentReturnItems.map((item, idx) => `
+    <tr>
+      <td style="text-align:center;">${idx + 1}</td>
+      <td>${esc(item.product_name)}</td>
+      <td>${esc(item.batch_no || '-')}</td>
+      <td>${money(item.rate)}</td>
+      <td>${item.qty}</td>
+      <td>${item.discount_per}%</td>
+      <td style="font-weight:bold; text-align:right;">${money(item.net_total)}</td>
+      <td style="text-align:center;"><button class="btn btn-danger" style="padding:1px 6px; font-size:10px;" onclick="removeReturnItem(${idx})">X</button></td>
+    </tr>`).join('');
+}
+
+function clearReturnBill() {
+  currentReturnItems = [];
+  renderReturnItems();
+}
+
+async function saveSaleReturn() {
+  if (currentReturnItems.length === 0) { alert('No return items added.'); return; }
+  const custSelect = document.getElementById('ret-customer');
+  const custId = custSelect.value;
+  const refundMode = document.getElementById('ret-refund-mode').value;
+  if (refundMode === 'Account' && !custId) {
+    alert('Account adjustment ke liye customer select karna lazmi hai, ya Refund Mode "Cash Refund" kar dein.');
+    return;
+  }
+  const custName = custId ? (allCustomersList.find((c) => String(c.id) === custId) || {}).name || 'Customer' : 'Cash Customer';
+  try {
+    const result = await postJson('/api/sale-returns', {
+      customer_id: custId || null,
+      customer_name: custName,
+      invoice_ref: document.getElementById('ret-inv-ref').value.trim(),
+      refund_mode: refundMode,
+      items: currentReturnItems
+    });
+    alert(`Sale Return ${result.return_no} saved.\nReturn Amount: ${money(result.net)} (${refundMode === 'Cash' ? 'Cash refund' : 'Customer account adjusted'})\nStock wapas add ho gaya hai.`);
+    currentReturnItems = [];
+    renderReturnItems();
+    document.getElementById('ret-inv-ref').value = '';
+    loadProducts();
+    loadCustomers();
+  } catch (err) { alert('Error saving sale return: ' + err.message); }
+}
+
+// ---------------- PURCHASE RETURNS (SUPPLIER KO WAPSI) ----------------
+function addPurchaseReturnItem() {
+  const prodId = document.getElementById('pret-item-select').value;
+  const prod = allProductsList.find((p) => String(p.id) === prodId);
+  if (!prod) { alert('Please select a product.'); return; }
+  const rate = parseFloat(document.getElementById('pret-item-price').value);
+  const qty = parseInt(document.getElementById('pret-item-qty').value, 10);
+  const disc = parseFloat(document.getElementById('pret-item-disc').value) || 0;
+  if (!(rate >= 0)) { alert('Please enter a valid rate.'); return; }
+  if (!(qty > 0)) { alert('Quantity must be at least 1.'); return; }
+  if (qty > prod.stock_qty) { alert(`Stock sirf ${prod.stock_qty} hai, ${qty} wapas nahi ho sakta.`); return; }
+  if (disc < 0 || disc > 100) { alert('Discount must be between 0 and 100 %.'); return; }
+
+  currentPurchaseReturnItems.push({
+    product_id: prod.id,
+    product_name: prod.name,
+    batch_no: document.getElementById('pret-item-batch').value.trim(),
+    rate, qty, discount_per: disc,
+    net_total: rate * qty * (1 - disc / 100)
+  });
+  renderPurchaseReturnItems();
+  document.getElementById('pret-item-select').value = '';
+  document.getElementById('pret-item-batch').value = '';
+  document.getElementById('pret-item-price').value = '0.00';
+  document.getElementById('pret-item-qty').value = '1';
+  document.getElementById('pret-item-disc').value = '0';
+}
+
+function removePurchaseReturnItem(idx) {
+  currentPurchaseReturnItems.splice(idx, 1);
+  renderPurchaseReturnItems();
+}
+
+function renderPurchaseReturnItems() {
+  const tbody = document.getElementById('pret-items-tbody');
+  if (!tbody) return;
+  let gross = 0, net = 0;
+  currentPurchaseReturnItems.forEach((i) => { gross += i.rate * i.qty; net += i.net_total; });
+  document.getElementById('pret-gross').innerText = money(gross);
+  document.getElementById('pret-discount').innerText = money(gross - net);
+  document.getElementById('pret-net').innerText = money(net);
+  if (currentPurchaseReturnItems.length === 0) { tbody.innerHTML = emptyRow(8, 'No return items added.'); return; }
+  tbody.innerHTML = currentPurchaseReturnItems.map((item, idx) => `
+    <tr>
+      <td style="text-align:center;">${idx + 1}</td>
+      <td>${esc(item.product_name)}</td>
+      <td>${esc(item.batch_no || '-')}</td>
+      <td>${money(item.rate)}</td>
+      <td>${item.qty}</td>
+      <td>${item.discount_per}%</td>
+      <td style="font-weight:bold; text-align:right;">${money(item.net_total)}</td>
+      <td style="text-align:center;"><button class="btn btn-danger" style="padding:1px 6px; font-size:10px;" onclick="removePurchaseReturnItem(${idx})">X</button></td>
+    </tr>`).join('');
+}
+
+function clearPurchaseReturnBill() {
+  currentPurchaseReturnItems = [];
+  renderPurchaseReturnItems();
+}
+
+async function savePurchaseReturn() {
+  if (currentPurchaseReturnItems.length === 0) { alert('No return items added.'); return; }
+  const suppId = document.getElementById('pret-supplier').value;
+  const refundMode = document.getElementById('pret-refund-mode').value;
+  if (refundMode === 'Account' && !suppId) {
+    alert('Account adjustment ke liye supplier select karna lazmi hai, ya Refund Mode "Cash Refund" kar dein.');
+    return;
+  }
+  const suppName = suppId ? (allSuppliersList.find((s) => String(s.id) === suppId) || {}).name || 'Supplier' : 'Supplier';
+  try {
+    const result = await postJson('/api/purchase-returns', {
+      supplier_id: suppId || null,
+      supplier_name: suppName,
+      invoice_ref: document.getElementById('pret-inv-ref').value.trim(),
+      refund_mode: refundMode,
+      items: currentPurchaseReturnItems
+    });
+    alert(`Purchase Return ${result.return_no} saved.\nReturn Amount: ${money(result.net)} (${refundMode === 'Cash' ? 'Cash refund' : 'Supplier payable adjusted'})\nStock kam ho gaya hai.`);
+    currentPurchaseReturnItems = [];
+    renderPurchaseReturnItems();
+    document.getElementById('pret-inv-ref').value = '';
+    loadProducts();
+    loadSuppliers();
+  } catch (err) { alert('Error saving purchase return: ' + err.message); }
+}
+
+// ---------------- CREDIT / DEBIT NOTES ----------------
+function loadNoteParties(prefix) {
+  const type = document.getElementById(prefix + '-party-type').value;
+  const list = type === 'Supplier' ? allSuppliersList : allCustomersList;
+  fillSelect(prefix + '-party', 'Select ' + type, list, (p) => `${p.name} - Balance: Rs ${Number(p.balance).toFixed(2)}`);
+}
+
+async function postNote(type) {
+  const prefix = type === 'Credit Note' ? 'cn' : 'dn';
+  const partyType = document.getElementById(prefix + '-party-type').value;
+  const partyId = document.getElementById(prefix + '-party').value;
+  const amount = parseFloat(document.getElementById(prefix + '-amount').value);
+  const narration = document.getElementById(prefix + '-narration').value.trim();
+  if (!partyId) { alert(`Please select a ${partyType.toLowerCase()}.`); return; }
+  if (!(amount > 0)) { alert('Amount must be greater than 0.'); return; }
+  try {
+    const r = await postJson('/api/vouchers', { type, party_type: partyType, party_id: Number(partyId), amount, narration });
+    alert(`${type} ${r.voucher_no} posted successfully!\nParty ke ledger me entry aa gayi hai.`);
+    document.getElementById(prefix + '-amount').value = '0.00';
+    document.getElementById(prefix + '-narration').value = '';
+    loadCustomers();
+    loadSuppliers().then(() => loadNoteParties(prefix));
+  } catch (err) { alert(`Error posting ${type}: ` + err.message); }
+}
+
+// ---------------- STOCK LEDGER / CASH BOOK / STATEMENTS ----------------
+async function loadStockLedger() {
+  const tbody = document.getElementById('stock-ledger-tbody');
+  const summary = document.getElementById('stock-ledger-summary');
+  const prodId = document.getElementById('stock-ledger-product').value;
+  if (!prodId) { alert('Please select a product.'); return; }
+  const from = document.getElementById('stock-ledger-from').value;
+  const to = document.getElementById('stock-ledger-to').value;
+  const qs = (from || to) ? `?from=${from}&to=${to}` : '';
+  try {
+    const r = await api(`/api/reports/stock-ledger/${prodId}${qs}`);
+    summary.innerHTML = `<strong>${esc(r.product.name)}</strong> (${esc(r.product.code)}) &nbsp; Opening Stock: <strong>${r.opening_stock}</strong> &nbsp; Closing Stock: <strong>${r.closing_stock}</strong> &nbsp; Current Stock: <strong>${r.product.stock_qty}</strong>`;
+    if (!r.rows.length) { tbody.innerHTML = emptyRow(6, 'No stock movement in this period.'); return; }
+    tbody.innerHTML = r.rows.map((m) => `
+      <tr>
+        <td>${esc(m.date)}</td><td>${esc(m.ref)}</td><td>${esc(m.batch_no || '-')}</td>
+        <td>${m.in_qty || ''}</td><td>${m.out_qty || ''}</td>
+        <td style="font-weight:bold;">${m.balance}</td>
+      </tr>`).join('');
+  } catch (err) { tbody.innerHTML = emptyRow(6, 'Error: ' + err.message); }
+}
+
+async function loadCashBook() {
+  const tbody = document.getElementById('cashbook-tbody');
+  if (!tbody) return;
+  const from = (document.getElementById('cashbook-from') || {}).value || '';
+  const to = (document.getElementById('cashbook-to') || {}).value || '';
+  const qs = (from || to) ? `?from=${from}&to=${to}` : '';
+  try {
+    const r = await api('/api/reports/cash-book' + qs);
+    document.getElementById('cashbook-summary').innerHTML =
+      `Opening Balance: <strong>${money(r.opening)}</strong> &nbsp; Total Cash In: <strong style="color:#006600;">${money(r.total_in)}</strong> &nbsp; Total Cash Out: <strong style="color:#800000;">${money(r.total_out)}</strong> &nbsp; Closing Balance: <strong>${money(r.closing)}</strong>`;
+    if (!r.rows.length) { tbody.innerHTML = emptyRow(6, 'No cash entries in this period.'); return; }
+    tbody.innerHTML = r.rows.map((e) => `
+      <tr>
+        <td>${esc(e.date)}</td><td>${esc(e.ref)}</td><td>${esc(e.description)}</td>
+        <td>${e.cash_in ? money(e.cash_in) : ''}</td>
+        <td>${e.cash_out ? money(e.cash_out) : ''}</td>
+        <td style="font-weight:bold;">${money(e.balance)}</td>
+      </tr>`).join('');
+  } catch (err) { tbody.innerHTML = emptyRow(6, 'Error: ' + err.message); }
+}
+
+async function loadSalesmanStatement() {
+  const tbody = document.getElementById('sm-statement-tbody');
+  const smId = document.getElementById('sm-statement-select').value;
+  if (!smId) { alert('Please select a salesman.'); return; }
+  const from = document.getElementById('sm-statement-from').value;
+  const to = document.getElementById('sm-statement-to').value;
+  const qs = (from || to) ? `?from=${from}&to=${to}` : '';
+  try {
+    const r = await api(`/api/reports/salesman-statement/${smId}${qs}`);
+    document.getElementById('sm-statement-summary').innerHTML =
+      `<strong>${esc(r.salesman.name)}</strong> (Commission ${esc(r.salesman.commission_rate)}%) &nbsp; Invoices: <strong>${r.invoice_count}</strong> &nbsp; Total Sales: <strong>${money(r.total_sales)}</strong> &nbsp; Commission Earned: <strong>${money(r.commission_earned)}</strong> &nbsp; Commission Paid: <strong>${money(r.commission_paid)}</strong> &nbsp; Balance Payable: <strong style="color:#800000;">${money(r.commission_balance)}</strong>`;
+    const invRows = r.invoices.map((i) => `
+      <tr><td>${esc(i.date)}</td><td>${esc(i.invoice_no)}</td><td>${esc(i.customer_name)}</td><td>Sale (${esc(i.type)})</td><td>${money(i.net_amount)}</td></tr>`).join('');
+    const payRows = r.payments.map((p) => `
+      <tr><td>${esc(p.date)}</td><td>${esc(p.voucher_no)}</td><td>${esc(p.narration || '')}</td><td>Commission Payment</td><td>${money(p.amount)}</td></tr>`).join('');
+    tbody.innerHTML = (invRows + payRows) || emptyRow(5, 'No sales or commission payments in this period.');
+  } catch (err) { tbody.innerHTML = emptyRow(5, 'Error: ' + err.message); }
+}
+
+async function payCommission() {
+  const smId = document.getElementById('sm-statement-select').value;
+  if (!smId) { alert('Please select a salesman first.'); return; }
+  const amount = parseFloat(document.getElementById('sm-commission-amount').value);
+  if (!(amount > 0)) { alert('Commission amount must be greater than 0.'); return; }
+  try {
+    const r = await postJson('/api/vouchers', {
+      type: 'Commission Payment', party_id: Number(smId), amount,
+      narration: document.getElementById('sm-commission-narration').value.trim() || 'Commission paid'
+    });
+    alert(`Commission payment ${r.voucher_no} posted successfully!`);
+    document.getElementById('sm-commission-amount').value = '0.00';
+    document.getElementById('sm-commission-narration').value = '';
+    loadSalesmanStatement();
+  } catch (err) { alert('Error paying commission: ' + err.message); }
+}
+
+async function loadPartyBalances() {
+  try {
+    const r = await api('/api/reports/party-balances');
+    document.getElementById('party-balances-summary').innerHTML =
+      `Total Receivable (customers se lena): <strong style="color:#006600;">${money(r.total_receivable)}</strong> &nbsp; Total Payable (suppliers ko dena): <strong style="color:#800000;">${money(r.total_payable)}</strong>`;
+    const ct = document.getElementById('party-cust-tbody');
+    ct.innerHTML = r.customers.length ? r.customers.map((c) => `
+      <tr><td><strong>${esc(c.code)}</strong></td><td>${esc(c.name)}</td><td>${esc(c.city || 'N/A')}</td><td>${esc(c.phone || 'N/A')}</td>
+      <td style="font-weight:bold; color:${c.balance > 0 ? '#800000' : '#000'}">${money(c.balance)}</td></tr>`).join('')
+      : emptyRow(5, 'No customers registered.');
+    const st = document.getElementById('party-supp-tbody');
+    st.innerHTML = r.suppliers.length ? r.suppliers.map((s) => `
+      <tr><td><strong>${esc(s.code)}</strong></td><td>${esc(s.name)}</td><td>${esc(s.phone || 'N/A')}</td>
+      <td style="font-weight:bold; color:${s.balance > 0 ? '#800000' : '#000'}">${money(s.balance)}</td></tr>`).join('')
+      : emptyRow(4, 'No suppliers registered.');
+  } catch (err) { console.error('Error loading party balances:', err); }
 }
 
 // ---------------- PURCHASES ----------------
@@ -1178,9 +1786,12 @@ function removePurchaseItem(idx) {
 function renderPurchaseItems() {
   const tbody = document.getElementById('pur-items-tbody');
   const totalEl = document.getElementById('pur-total');
+  const grossEl = document.getElementById('pur-gross');
   if (!tbody) return;
-  const total = currentPurchaseItems.reduce((s, i) => s + i.net_total, 0);
-  if (totalEl) totalEl.innerText = money(total);
+  const gross = currentPurchaseItems.reduce((s, i) => s + i.net_total, 0);
+  const discount = Math.min(Math.max(0, parseFloat((document.getElementById('pur-discount') || {}).value) || 0), gross);
+  if (grossEl) grossEl.innerText = money(gross);
+  if (totalEl) totalEl.innerText = money(gross - discount);
   if (currentPurchaseItems.length === 0) { tbody.innerHTML = emptyRow(9, 'No receiving items added.'); return; }
   tbody.innerHTML = currentPurchaseItems.map((item, idx) => `
     <tr>
@@ -1211,10 +1822,12 @@ async function savePurchase() {
       supplier_name: suppName,
       invoice_no: document.getElementById('pur-inv-no').value.trim(),
       items: currentPurchaseItems,
+      discount_amount: parseFloat(document.getElementById('pur-discount').value) || 0,
       paid_amount: paidRaw === '' ? undefined : parseFloat(paidRaw)
     });
-    alert(`Purchase ${result.purchase_no} saved.\nTotal: ${money(result.net)}  Paid: ${money(result.paid)}  Payable: ${money(result.due)}`);
+    alert(`Purchase ${result.purchase_no} saved.\nGross: ${money(result.gross)}  Discount: ${money(result.discount)}  Net: ${money(result.net)}\nPaid: ${money(result.paid)}  Payable: ${money(result.due)}`);
     currentPurchaseItems = [];
+    document.getElementById('pur-discount').value = '0';
     renderPurchaseItems();
     document.getElementById('pur-inv-no').value = '';
     document.getElementById('pur-paid').value = '';
@@ -1290,21 +1903,28 @@ async function loadStockRegister() {
 async function loadDailySales() {
   const tbody = document.getElementById('daily-sales-tbody');
   if (!tbody) return;
-  const today = localDate();
+  const dateInput = document.getElementById('daily-sales-date');
+  if (dateInput && !dateInput.value) dateInput.value = localDate();
+  const day = (dateInput && dateInput.value) || localDate();
   try {
-    const sales = await api(`/api/sales?date=${today}`);
-    if (sales.length === 0) { tbody.innerHTML = emptyRow(5, `No sales recorded today (${today}).`); return; }
-    let gross = 0, disc = 0, net = 0;
-    sales.forEach((s) => { gross += s.gross_amount; disc += s.discount_amount; net += s.net_amount; });
+    const sales = await api(`/api/sales?date=${day}`);
+    if (sales.length === 0) { tbody.innerHTML = emptyRow(7, `No sales recorded on ${day}.`); return; }
+    let gross = 0, disc = 0, net = 0, cash = 0, due = 0;
+    sales.forEach((s) => {
+      gross += s.gross_amount; disc += s.discount_amount; net += s.net_amount;
+      cash += s.paid_amount; due += s.due_amount;
+    });
     tbody.innerHTML = `
       <tr>
-        <td>${today}</td>
+        <td>${day}</td>
         <td>${sales.length} Invoices</td>
         <td>${money(gross)}</td>
         <td>${money(disc)}</td>
         <td style="font-weight:bold;">${money(net)}</td>
+        <td style="font-weight:bold; color:#006600;">${money(cash)}</td>
+        <td style="font-weight:bold; color:#800000;">${money(due)}</td>
       </tr>`;
-  } catch (err) { tbody.innerHTML = emptyRow(5, 'Error: ' + err.message); }
+  } catch (err) { tbody.innerHTML = emptyRow(7, 'Error: ' + err.message); }
 }
 
 async function loadSalesmanPerf() {
@@ -1326,15 +1946,20 @@ async function loadSalesmanPerf() {
 async function loadProfitLoss() {
   const tbody = document.getElementById('pl-tbody');
   if (!tbody) return;
+  const from = (document.getElementById('pl-from') || {}).value || '';
+  const to = (document.getElementById('pl-to') || {}).value || '';
+  const qs = (from || to) ? `?from=${from}&to=${to}` : '';
   try {
-    const r = await api('/api/reports/profit-loss');
+    const r = await api('/api/reports/profit-loss' + qs);
     tbody.innerHTML = `
       <tr><td>Gross Sales (before discount)</td><td>${money(r.gross)}</td></tr>
       <tr><td>Less: Discount Allowed</td><td>(${money(r.discount)})</td></tr>
-      <tr style="font-weight:bold;"><td>Net Sales Revenue</td><td>${money(r.net)}</td></tr>
+      <tr><td>Net Sales Revenue</td><td>${money(r.net)}</td></tr>
+      <tr><td>Less: Sale Returns</td><td>(${money(r.returns)})</td></tr>
+      <tr style="font-weight:bold;"><td>Net Sales after Returns</td><td>${money(r.net_after_returns)}</td></tr>
       <tr><td>Less: Cost of Goods Sold (at purchase TP)</td><td>(${money(r.cogs)})</td></tr>
       <tr style="font-weight:bold; background-color:#e1e1e1;"><td>GROSS PROFIT</td><td>${money(r.gross_profit)}</td></tr>
-      <tr><td colspan="2" style="color:#444;">Sale returns and expenses are not included (those modules are not built yet).</td></tr>`;
+      <tr><td colspan="2" style="color:#444;">Expenses are not included (expense module is not built yet). ${from || to ? `Period: ${esc(from || 'start')} to ${esc(to || 'today')}.` : 'All-time figures.'}</td></tr>`;
   } catch (err) { tbody.innerHTML = emptyRow(2, 'Error: ' + err.message); }
 }
 
@@ -1395,9 +2020,14 @@ async function loadExpiryReport() {
 async function loadSalesHistory() {
   const tbody = document.getElementById('sales-history-tbody');
   if (!tbody) return;
+  const from = (document.getElementById('history-from') || {}).value || '';
+  const to = (document.getElementById('history-to') || {}).value || '';
+  const qs = (from || to) ? `?from=${from}&to=${to}` : '';
   try {
-    const sales = await api('/api/sales');
-    if (sales.length === 0) { tbody.innerHTML = emptyRow(8, 'No sales recorded.'); return; }
+    const sales = await api('/api/sales' + qs);
+    const countEl = document.getElementById('history-count');
+    if (countEl) countEl.innerText = sales.length ? `Showing ${sales.length} invoice(s)` : '';
+    if (sales.length === 0) { tbody.innerHTML = emptyRow(10, 'No sales recorded in this period.'); return; }
     tbody.innerHTML = sales.map((s) => `
       <tr>
         <td><strong>${esc(s.invoice_no)}</strong></td>
@@ -1407,17 +2037,44 @@ async function loadSalesHistory() {
         <td>${esc(s.type)}</td>
         <td>${esc(s.payment_mode)}</td>
         <td>${money(s.net_amount)}</td>
+        <td>${money(s.paid_amount)}</td>
+        <td style="font-weight:bold; color:${s.due_amount > 0 ? '#800000' : '#000'}">${money(s.due_amount)}</td>
         <td><button class="btn btn-secondary" onclick="viewAndPrintInvoice(${s.id})">Print Invoice</button></td>
       </tr>`).join('');
-  } catch (err) { tbody.innerHTML = emptyRow(8, 'Error: ' + err.message); }
+  } catch (err) { tbody.innerHTML = emptyRow(10, 'Error: ' + err.message); }
+}
+
+async function loadVoucherHistory() {
+  const tbody = document.getElementById('voucher-history-tbody');
+  if (!tbody) return;
+  const filter = (document.getElementById('voucher-filter') || {}).value || '';
+  try {
+    let rows = await api('/api/vouchers');
+    if (filter) rows = rows.filter((v) => v.type === filter);
+    if (rows.length === 0) { tbody.innerHTML = emptyRow(6, 'No vouchers recorded.'); return; }
+    const total = rows.reduce((s, v) => s + Number(v.amount || 0), 0);
+    tbody.innerHTML = rows.map((v) => `
+      <tr>
+        <td><strong>${esc(v.voucher_no)}</strong></td>
+        <td>${esc(v.date)}</td>
+        <td>${esc(v.type)}</td>
+        <td>${esc(v.party_name || '')} (${esc(v.party_type || '')})</td>
+        <td>${money(v.amount)}</td>
+        <td>${esc(v.narration || '')}</td>
+      </tr>`).join('') +
+      `<tr style="font-weight:bold; background:#e1e1e1;"><td colspan="4">Showing ${rows.length} voucher(s) - Total</td><td>${money(total)}</td><td></td></tr>`;
+  } catch (err) { tbody.innerHTML = emptyRow(6, 'Error: ' + err.message); }
 }
 
 async function viewAndPrintInvoice(saleId) {
   try {
     const sale = await api(`/api/sales/${saleId}`);
     triggerInvoicePrint(sale.invoice_no, sale.customer_name, sale.payment_mode,
-      sale.items.map((i) => ({ product_name: i.product_name, qty: i.qty, rate: i.rate, net_total: i.net_total })),
-      sale.gross_amount, sale.discount_amount, sale.net_amount, 'A4', sale.date);
+      sale.items.map((i) => ({
+        product_name: i.product_name, batch_no: i.batch_no, expiry_date: i.expiry_date,
+        qty: i.qty, bonus: i.bonus, rate: i.rate, discount_per: i.discount_per, net_total: i.net_total
+      })),
+      sale.gross_amount, sale.discount_amount, sale.net_amount, 'A4', sale.date, sale.paid_amount, sale.due_amount);
   } catch (err) { alert('Error loading invoice: ' + err.message); }
 }
 
@@ -1427,7 +2084,7 @@ async function createBackup() {
   try {
     const r = await postJson('/api/backup', {});
     closeModal('modal-backup');
-    alert(`Backup created:\n${r.file}`);
+    alert(`Backup created successfully!\nFile: ${r.file}\nFolder: DATA/backups`);
   } catch (err) { alert('Backup failed: ' + err.message); }
 }
 

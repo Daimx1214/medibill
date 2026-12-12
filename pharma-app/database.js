@@ -2,7 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const sqlite3 = require('sqlite3').verbose();
 
-// DATA Directory Connection matching original SEASOFT layout
+// DATA directory (next to the pharma-app folder) holds the SQLite database
 const dataDir = path.join(__dirname, '../DATA');
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
@@ -164,6 +164,66 @@ db.serialize(() => {
     amount REAL DEFAULT 0,
     narration TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
+  // Sale Returns Table (customer wapsi)
+  db.run(`CREATE TABLE IF NOT EXISTS sale_returns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    return_no TEXT UNIQUE,
+    date TEXT NOT NULL,
+    time TEXT,
+    customer_id INTEGER,
+    customer_name TEXT,
+    invoice_ref TEXT,
+    gross_amount REAL DEFAULT 0,
+    discount_amount REAL DEFAULT 0,
+    net_amount REAL DEFAULT 0,
+    refund_mode TEXT DEFAULT 'Account',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
+  // Sale Return Details Table
+  db.run(`CREATE TABLE IF NOT EXISTS sale_return_details (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    return_id INTEGER,
+    product_id INTEGER,
+    product_name TEXT,
+    batch_no TEXT,
+    qty INTEGER DEFAULT 1,
+    rate REAL DEFAULT 0,
+    discount_per REAL DEFAULT 0,
+    net_total REAL DEFAULT 0,
+    FOREIGN KEY(return_id) REFERENCES sale_returns(id)
+  )`);
+
+  // Purchase Returns Table (maal supplier ko wapas)
+  db.run(`CREATE TABLE IF NOT EXISTS purchase_returns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    return_no TEXT UNIQUE,
+    date TEXT NOT NULL,
+    time TEXT,
+    supplier_id INTEGER,
+    supplier_name TEXT,
+    invoice_ref TEXT,
+    gross_amount REAL DEFAULT 0,
+    discount_amount REAL DEFAULT 0,
+    net_amount REAL DEFAULT 0,
+    refund_mode TEXT DEFAULT 'Account',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
+  // Purchase Return Details Table
+  db.run(`CREATE TABLE IF NOT EXISTS purchase_return_details (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    return_id INTEGER,
+    product_id INTEGER,
+    product_name TEXT,
+    batch_no TEXT,
+    qty INTEGER DEFAULT 1,
+    rate REAL DEFAULT 0,
+    discount_per REAL DEFAULT 0,
+    net_total REAL DEFAULT 0,
+    FOREIGN KEY(return_id) REFERENCES purchase_returns(id)
   )`);
 
   // Migrations for existing databases (errors mean the column already exists)

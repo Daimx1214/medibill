@@ -3,36 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MUSHTAQ MEDICINE COMPANY - Distribution & Retail System</title>
+  <title>LIAQUAT TRADERS - Distributor and Wholesale Dealer</title>
   <link rel="icon" type="image/jpeg" href="logo.jpg">
   <link rel="shortcut icon" type="image/jpeg" href="logo.jpg">
   <link rel="apple-touch-icon" href="logo.jpg">
   
   <!-- META LOGO & OPEN GRAPH TAGS -->
-  <meta property="og:title" content="MUSHTAQ MEDICINE COMPANY - Distribution &amp; Retail System">
-  <meta property="og:description" content="Pharma Distribution &amp; Accounting Management System">
+  <meta property="og:title" content="LIAQUAT TRADERS - Distributor and Wholesale Dealer">
+  <meta property="og:description" content="Distributor and Wholesale Dealer - Pharma Distribution &amp; Accounting Management System">
   <meta property="og:image" content="logo.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="MUSHTAQ MEDICINE COMPANY">
+  <meta name="twitter:title" content="LIAQUAT TRADERS">
   <meta name="twitter:image" content="logo.jpg">
 
   <link rel="stylesheet" href="app.css">
-  <!-- JsBarcode library for barcode vector rendering -->
-  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+  <!-- JsBarcode library (bundled locally so stickers work offline) -->
+  <script src="JsBarcode.all.min.js"></script>
 </head>
 <body class="desktop-body">
 
   <!-- SYSTEM USER LOGIN MODAL -->
   <div id="modal-login" class="modal-overlay active" style="z-index: 9999;">
     <div class="modal-dialog" style="width: 380px;">
-      <div class="modal-header">MUSHTAQ MEDICINE COMPANY - USER LOGIN</div>
+      <div class="modal-header">LIAQUAT TRADERS - USER LOGIN</div>
       <div class="modal-body" style="padding: 15px; text-align: center;">
         <div style="margin-bottom: 10px;">
-          <img src="logo.jpg" alt="Mushtaq Medicine Company Logo" style="max-height: 80px; width: auto;">
+          <img src="logo.jpg" alt="Liaquat Traders Logo" style="max-height: 80px; width: auto;">
         </div>
-        <div style="font-size: 16px; font-weight: bold; color: #000080; margin-bottom: 4px;">MUSHTAQ MEDICINE COMPANY</div>
-        <div style="font-size: 11px; color: #444; margin-bottom: 15px;">Pharma Distribution & Retail Management System</div>
+        <div style="font-size: 16px; font-weight: bold; color: #000080; margin-bottom: 4px;">LIAQUAT TRADERS</div>
+        <div style="font-size: 11px; color: #444; margin-bottom: 15px;">Distributor and Wholesale Dealer</div>
 
         <div id="login-error" style="color: #800000; font-weight: bold; margin-bottom: 10px; text-align: center; display: none;"></div>
 
@@ -60,7 +60,7 @@
   <header class="app-titlebar">
     <div class="titlebar-left">
       <img src="logo.jpg" alt="Logo" style="height: 20px; width: auto; background: #fff; padding: 1px; border: 1px solid #ccc;">
-      <span class="app-title">MUSHTAQ MEDICINE COMPANY - Distribution & Retail System</span>
+      <span class="app-title">LIAQUAT TRADERS - Distributor and Wholesale Dealer</span>
     </div>
     <div class="titlebar-right" style="display: flex; align-items: center; gap: 8px;">
       <span class="user-badge" id="current-user-badge">USER: NOT LOGGED IN</span>
@@ -90,8 +90,12 @@
         <a onclick="openTab('pos')">Sale Invoice Entry (Counter / Regular)</a>
         <a onclick="openTab('sale_return')">Sale Return Invoice Entry</a>
         <a onclick="openTab('purchases')">Purchase Bill Receiving Entry</a>
+        <a onclick="openTab('purchase_return')">Purchase Return Entry</a>
         <a onclick="openTab('cash_receipt')">Cash Receipt Voucher</a>
         <a onclick="openTab('cash_payment')">Cash Payment Voucher</a>
+        <a onclick="openTab('credit_note')">Credit Note (Party Adjustment)</a>
+        <a onclick="openTab('debit_note')">Debit Note (Party Adjustment)</a>
+        <a onclick="openTab('voucher_history')">Voucher History</a>
         <a onclick="openTab('journal_voucher')">Journal Voucher</a>
       </div>
     </div>
@@ -100,10 +104,14 @@
       <div class="dropdown-content">
         <a onclick="openTab('stock_report')">Stock Position Report</a>
         <a onclick="openTab('stock_register')">Stock Register (Item / Party Wise)</a>
+        <a onclick="openTab('stock_ledger')">Stock Ledger (Per Product)</a>
         <a onclick="openTab('daily_sales')">Daily Sales Summary</a>
+        <a onclick="openTab('cash_book')">Cash Book / Day Book</a>
         <a onclick="openTab('salesman_perf')">Salesman Performance Report</a>
+        <a onclick="openTab('salesman_statement')">Salesman Statement &amp; Commission</a>
         <a onclick="openTab('customer_ledger')">Customer Ledger Statement</a>
         <a onclick="openTab('supplier_ledger')">Supplier Payable Ledger</a>
+        <a onclick="openTab('party_balances')">Party Balance Summary</a>
         <a onclick="openTab('trial_balance')">Trial Balance Report</a>
         <a onclick="openTab('trading_account')">Trading & Profit / Loss</a>
         <a onclick="openTab('top_ten')">Top 10 Products & Customers</a>
@@ -254,6 +262,12 @@
                 <input type="number" id="pos-item-disc" class="desktop-input" value="0" min="0" max="100">
               </div>
 
+              <!-- BONUS QTY (free units given with this line) -->
+              <div class="form-group" style="flex: 0.8; min-width: 70px;">
+                <label>Bonus:</label>
+                <input type="number" id="pos-item-bonus" class="desktop-input" value="0" min="0">
+              </div>
+
               <!-- ADD LINE BUTTON -->
               <div class="form-group" style="flex: 1; min-width: 90px;">
                 <button class="btn btn-primary" style="width: 100%; height: 26px; padding: 0 4px;" onclick="addPosItem()">Add Item</button>
@@ -272,13 +286,14 @@
                   <th style="width: 110px;">Rate (Rs)</th>
                   <th style="width: 110px;">Batch No</th>
                   <th style="width: 90px;">Qty</th>
+                  <th style="width: 80px;">Bonus</th>
                   <th style="width: 90px;">Disc %</th>
                   <th style="width: 130px;">Net Amount (Rs)</th>
                   <th style="width: 70px;">Action</th>
                 </tr>
               </thead>
               <tbody id="pos-items-tbody">
-                <tr><td colspan="8" class="text-center">No items added to sale invoice.</td></tr>
+                <tr><td colspan="9" class="text-center">No items added to sale invoice.</td></tr>
               </tbody>
             </table>
           </div>
@@ -345,16 +360,16 @@
         <div class="window-header">PRODUCT & MEDICINE MASTER CATALOG</div>
         <div class="window-body">
           <div style="margin-bottom: 8px;">
-            <button class="btn btn-primary" onclick="openModal('modal-add-product')">Add New Product</button>
+            <button class="btn btn-primary" onclick="openAddProduct()">Add New Product</button>
             <input type="text" id="prod-search" class="desktop-input" placeholder="Search product name or code..." style="width:250px; margin-left:10px;" onkeyup="filterProductsTable()">
           </div>
           <table class="desktop-table">
             <thead>
               <tr>
-                <th>Code</th><th>Product Title</th><th>Company Title</th><th>Unit</th><th>Pack Size</th><th>Purchase TP</th><th>Retail RP</th><th>Stock Qty</th><th>Rack #</th><th>Status</th>
+                <th>Code</th><th>Product Title</th><th>Company Title</th><th>Unit</th><th>Pack Size</th><th>Purchase TP</th><th>Retail RP</th><th>Stock Qty</th><th>Rack #</th><th>Status</th><th>Action</th>
               </tr>
             </thead>
-            <tbody id="products-tbody"><tr><td colspan="10" class="text-center">Loading products...</td></tr></tbody>
+            <tbody id="products-tbody"><tr><td colspan="11" class="text-center">Loading products...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -366,13 +381,13 @@
         <div class="window-header">COMPANY TITLE ENTRY</div>
         <div class="window-body">
           <div style="margin-bottom:8px;">
-            <button class="btn btn-primary" onclick="openModal('modal-add-company')">Add New Company</button>
+            <button class="btn btn-primary" onclick="openAddCompany()">Add New Company</button>
           </div>
           <table class="desktop-table">
             <thead>
-              <tr><th>Code</th><th>Company Name</th><th>Address</th><th>Phone</th></tr>
+              <tr><th>Code</th><th>Company Name</th><th>Address</th><th>Phone</th><th>Action</th></tr>
             </thead>
-            <tbody id="companies-tbody"><tr><td colspan="4" class="text-center">Loading companies...</td></tr></tbody>
+            <tbody id="companies-tbody"><tr><td colspan="5" class="text-center">Loading companies...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -384,13 +399,13 @@
         <div class="window-header">CUSTOMER / PARTY MASTER DEFINITION</div>
         <div class="window-body">
           <div style="margin-bottom: 8px;">
-            <button class="btn btn-primary" onclick="openModal('modal-add-customer')">Add New Customer</button>
+            <button class="btn btn-primary" onclick="openAddCustomer()">Add New Customer</button>
           </div>
           <table class="desktop-table">
             <thead>
-              <tr><th>Party Code</th><th>Customer Title</th><th>Area / Market</th><th>City</th><th>Phone</th><th>Credit Limit</th><th>Current Balance</th></tr>
+              <tr><th>Party Code</th><th>Customer Title</th><th>Area / Market</th><th>City</th><th>Phone</th><th>Credit Limit</th><th>Current Balance</th><th>Action</th></tr>
             </thead>
-            <tbody id="customers-tbody"><tr><td colspan="7" class="text-center">Loading customers...</td></tr></tbody>
+            <tbody id="customers-tbody"><tr><td colspan="8" class="text-center">Loading customers...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -402,13 +417,13 @@
         <div class="window-header">SUPPLIER / DISTRIBUTOR DEFINITION</div>
         <div class="window-body">
           <div style="margin-bottom: 8px;">
-            <button class="btn btn-primary" onclick="openModal('modal-add-supplier')">Add New Supplier</button>
+            <button class="btn btn-primary" onclick="openAddSupplier()">Add New Supplier</button>
           </div>
           <table class="desktop-table">
             <thead>
-              <tr><th>Code</th><th>Supplier Name</th><th>Address</th><th>Phone</th><th>Balance</th></tr>
+              <tr><th>Code</th><th>Supplier Name</th><th>Address</th><th>Phone</th><th>Balance</th><th>Action</th></tr>
             </thead>
-            <tbody id="suppliers-tbody"><tr><td colspan="5" class="text-center">Loading suppliers...</td></tr></tbody>
+            <tbody id="suppliers-tbody"><tr><td colspan="6" class="text-center">Loading suppliers...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -419,9 +434,12 @@
       <div class="window-frame">
         <div class="window-header">SALESMAN MASTER DEFINITION</div>
         <div class="window-body">
+          <div style="margin-bottom:8px;">
+            <button class="btn btn-primary" onclick="openAddSalesman()">Add New Salesman</button>
+          </div>
           <table class="desktop-table">
-            <thead><tr><th>Code</th><th>Salesman Name</th><th>Phone</th><th>Commission Rate (%)</th></tr></thead>
-            <tbody id="salesmen-tbody"><tr><td colspan="4" class="text-center">Loading salesmen...</td></tr></tbody>
+            <thead><tr><th>Code</th><th>Salesman Name</th><th>Phone</th><th>Commission Rate (%)</th><th>Action</th></tr></thead>
+            <tbody id="salesmen-tbody"><tr><td colspan="5" class="text-center">Loading salesmen...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -440,9 +458,71 @@
     <!-- 8. SALE RETURN PAGE -->
     <section id="tab-sale_return" class="tab-content">
       <div class="window-frame">
-        <div class="window-header">SALE RETURN INVOICE ENTRY</div>
+        <div class="window-header">SALE RETURN INVOICE ENTRY (WAPSI)</div>
         <div class="window-body">
-          <div class="module-notice">Sale Return is not built yet. Returned stock is not added back automatically.</div>
+          <div class="form-row align-end" style="margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+            <div class="form-group" style="flex:2; min-width:240px;">
+              <label style="font-weight:bold;">Customer / Party Name:</label>
+              <select id="ret-customer" class="desktop-input">
+                <option value="">Cash Customer (Counter Return)</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex:1.2; min-width:180px;">
+              <label style="font-weight:bold;">Against Invoice # (optional):</label>
+              <input type="text" id="ret-inv-ref" class="desktop-input" placeholder="e.g. INV-0001">
+            </div>
+            <div class="form-group" style="flex:1.4; min-width:200px;">
+              <label style="font-weight:bold;">Refund Mode:</label>
+              <select id="ret-refund-mode" class="desktop-input">
+                <option value="Account">Adjust in Customer Account</option>
+                <option value="Cash">Cash Refund</option>
+              </select>
+            </div>
+          </div>
+          <fieldset class="desktop-fieldset" style="padding:8px; margin-bottom:8px;">
+            <legend style="font-weight:bold; color:#000080;">Returned Medicine</legend>
+            <div class="form-row align-end" style="gap:8px; flex-wrap:wrap;">
+              <div class="form-group" style="flex:2.5; min-width:250px;">
+                <label style="font-weight:bold;">Product:</label>
+                <select id="ret-item-select" class="desktop-input"><option value="">Select medicine item...</option></select>
+              </div>
+              <div class="form-group" style="flex:1; min-width:100px;">
+                <label>Batch #:</label>
+                <input type="text" id="ret-item-batch" class="desktop-input" placeholder="Batch on pack">
+              </div>
+              <div class="form-group" style="flex:1; min-width:90px;">
+                <label>Rate (Rs):</label>
+                <input type="number" id="ret-item-price" class="desktop-input" value="0.00" step="0.01" min="0">
+              </div>
+              <div class="form-group" style="flex:0.8; min-width:70px;">
+                <label>Qty:</label>
+                <input type="number" id="ret-item-qty" class="desktop-input" value="1" min="1">
+              </div>
+              <div class="form-group" style="flex:0.8; min-width:70px;">
+                <label>Disc %:</label>
+                <input type="number" id="ret-item-disc" class="desktop-input" value="0" min="0" max="100">
+              </div>
+              <div class="form-group" style="flex:1; min-width:90px;">
+                <button class="btn btn-primary" style="width:100%; height:26px; padding:0 4px;" onclick="addReturnItem()">Add Item</button>
+              </div>
+            </div>
+          </fieldset>
+          <table class="desktop-table">
+            <thead>
+              <tr><th style="width:40px;">S.No</th><th>Product Title</th><th style="width:110px;">Batch No</th><th style="width:110px;">Rate (Rs)</th><th style="width:80px;">Qty</th><th style="width:80px;">Disc %</th><th style="width:130px;">Return Amount (Rs)</th><th style="width:70px;">Action</th></tr>
+            </thead>
+            <tbody id="ret-items-tbody"><tr><td colspan="8" class="text-center">No return items added.</td></tr></tbody>
+          </table>
+          <div class="pos-summary-bar" style="margin-top:10px;">
+            <div class="summary-box"><span>Gross Return:</span><strong id="ret-gross">Rs 0.00</strong></div>
+            <div class="summary-box"><span>Discount:</span><strong id="ret-discount">Rs 0.00</strong></div>
+            <div class="summary-box highlight"><span>Net Return Amount:</span><strong id="ret-net">Rs 0.00</strong></div>
+          </div>
+          <div style="margin-top:10px; text-align:right;">
+            <button class="btn btn-danger" onclick="clearReturnBill()">Clear</button>
+            <button class="btn btn-success" onclick="saveSaleReturn()">Save Sale Return &amp; Update Stock</button>
+          </div>
+          <p style="margin-top:8px; color:#444; font-size:11px;">Returned quantity goes back into stock (same batch if entered). "Adjust in Customer Account" kam kar deta hai customer ka balance; "Cash Refund" me balance change nahi hota.</p>
         </div>
       </div>
     </section>
@@ -473,7 +553,9 @@
             <tbody id="pur-items-tbody"><tr><td colspan="9" class="text-center">No receiving items added.</td></tr></tbody>
           </table>
           <div class="form-row align-end" style="margin-top:10px; justify-content:flex-end;">
-            <div class="form-group"><label>Bill Total:</label><strong id="pur-total" style="font-size:13px; color:#000080;">Rs 0.00</strong></div>
+            <div class="form-group"><label>Bill Gross Total:</label><strong id="pur-gross" style="font-size:13px;">Rs 0.00</strong></div>
+            <div class="form-group"><label>Bill Discount (Rs):</label><input type="number" id="pur-discount" class="desktop-input" min="0" step="0.01" value="0" style="width:130px;" oninput="renderPurchaseItems()"></div>
+            <div class="form-group"><label>Net Payable:</label><strong id="pur-total" style="font-size:13px; color:#000080;">Rs 0.00</strong></div>
             <div class="form-group"><label>Amount Paid Now (blank = full):</label><input type="number" id="pur-paid" class="desktop-input" min="0" step="0.01" placeholder="Full payment" style="width:160px;"></div>
             <div class="form-group"><button class="btn btn-success" onclick="savePurchase()">Save Purchase &amp; Update Stock</button></div>
           </div>
@@ -511,12 +593,122 @@
       </div>
     </section>
 
+    <!-- 11b. VOUCHER HISTORY PAGE -->
+    <section id="tab-voucher_history" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">VOUCHER HISTORY (RECEIPTS &amp; PAYMENTS)</div>
+        <div class="window-body">
+          <div style="margin-bottom:8px; display:flex; gap:8px; align-items:end; flex-wrap:wrap;">
+            <div class="form-group"><label>Show:</label>
+              <select id="voucher-filter" class="desktop-input" onchange="loadVoucherHistory()">
+                <option value="">All Vouchers</option>
+                <option value="Receipt">Cash Receipts (Customer Wasooli)</option>
+                <option value="Payment">Cash Payments (Supplier Adaigi)</option>
+                <option value="Credit Note">Credit Notes</option>
+                <option value="Debit Note">Debit Notes</option>
+                <option value="Commission Payment">Commission Payments</option>
+              </select>
+            </div>
+            <button class="btn btn-secondary" onclick="window.print()">Print</button>
+          </div>
+          <table class="desktop-table">
+            <thead><tr><th>Voucher #</th><th>Date</th><th>Type</th><th>Party</th><th>Amount (Rs)</th><th>Narration</th></tr></thead>
+            <tbody id="voucher-history-tbody"><tr><td colspan="6" class="text-center">Loading vouchers...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- 12. JOURNAL VOUCHER PAGE -->
+    <section id="tab-purchase_return" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">PURCHASE RETURN ENTRY (SUPPLIER KO MAAL WAPAS)</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-4"><label>Supplier:</label><select id="pret-supplier" class="desktop-input"><option value="">Select Supplier</option></select></div>
+            <div class="form-group col-4"><label>Original Purchase Bill Ref (optional):</label><input type="text" id="pret-inv-ref" class="desktop-input" placeholder="e.g. PUR-0001"></div>
+            <div class="form-group col-4"><label>Refund Mode:</label>
+              <select id="pret-refund-mode" class="desktop-input">
+                <option value="Account">Adjust in Supplier Account (Payable kam)</option>
+                <option value="Cash">Cash Refund (Supplier se cash wapas)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row" style="margin-top:8px;">
+            <div class="form-group col-4"><label>Product:</label><select id="pret-item-select" class="desktop-input"><option value="">Select Product</option></select></div>
+            <div class="form-group col-2"><label>Batch No:</label><input type="text" id="pret-item-batch" class="desktop-input" placeholder="Batch"></div>
+            <div class="form-group col-2"><label>Rate (TP):</label><input type="number" id="pret-item-price" class="desktop-input" value="0.00" min="0" step="0.01"></div>
+            <div class="form-group col-2"><label>Qty:</label><input type="number" id="pret-item-qty" class="desktop-input" value="1" min="1"></div>
+            <div class="form-group col-2"><label>Disc %:</label><input type="number" id="pret-item-disc" class="desktop-input" value="0" min="0" max="100" step="0.01"></div>
+          </div>
+          <button class="btn btn-secondary" style="margin-top:8px;" onclick="addPurchaseReturnItem()">Add Item</button>
+          <div class="table-container" style="margin-top:10px;">
+            <table class="data-table">
+              <thead><tr><th>Sr</th><th>Product</th><th>Batch</th><th>Rate</th><th>Qty</th><th>Disc %</th><th>Total</th><th>Action</th></tr></thead>
+              <tbody id="pret-items-tbody"><tr><td colspan="8" style="text-align:center;">No return items added.</td></tr></tbody>
+            </table>
+          </div>
+          <div style="margin-top:10px; text-align:right; font-size:13px;">
+            <div>Gross: <strong id="pret-gross">Rs 0.00</strong></div>
+            <div>Discount: <strong id="pret-discount">Rs 0.00</strong></div>
+            <div>Net Return Amount: <strong id="pret-net">Rs 0.00</strong></div>
+          </div>
+          <div style="margin-top:10px;">
+            <button class="btn btn-primary" onclick="savePurchaseReturn()">Save Purchase Return</button>
+            <button class="btn btn-secondary" onclick="clearPurchaseReturnBill()">Clear</button>
+          </div>
+          <p style="margin-top:8px; color:#444;">Note: Save karne par stock kam ho jayega. "Adjust in Supplier Account" me supplier ka payable kam ho jayega aur ledger me entry ayegi. "Cash Refund" me payable change nahi hoga, cash book me cash-in ayega.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-credit_note" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">CREDIT NOTE (PARTY BALANCE ADJUSTMENT)</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-3"><label>Party Type:</label>
+              <select id="cn-party-type" class="desktop-input" onchange="loadNoteParties('cn')">
+                <option value="Customer">Customer</option>
+                <option value="Supplier">Supplier</option>
+              </select>
+            </div>
+            <div class="form-group col-3"><label>Party:</label><select id="cn-party" class="desktop-input"><option value="">Select Party</option></select></div>
+            <div class="form-group col-3"><label>Amount (Rs):</label><input type="number" id="cn-amount" class="desktop-input" value="0.00" min="0" step="0.01"></div>
+            <div class="form-group col-3"><label>Narration / Reason:</label><input type="text" id="cn-narration" class="desktop-input" placeholder="e.g. Rate difference allowance"></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="postNote('Credit Note')">Post Credit Note</button>
+          <p style="margin-top:8px; color:#444;">Credit Note: Customer ko dein to uska balance (udhaar) kam hoga. Supplier ke liye post karen to payable barhega. Entry party ke ledger me show hogi. Cash par koi asar nahi.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-debit_note" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">DEBIT NOTE (PARTY BALANCE ADJUSTMENT)</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-3"><label>Party Type:</label>
+              <select id="dn-party-type" class="desktop-input" onchange="loadNoteParties('dn')">
+                <option value="Customer">Customer</option>
+                <option value="Supplier">Supplier</option>
+              </select>
+            </div>
+            <div class="form-group col-3"><label>Party:</label><select id="dn-party" class="desktop-input"><option value="">Select Party</option></select></div>
+            <div class="form-group col-3"><label>Amount (Rs):</label><input type="number" id="dn-amount" class="desktop-input" value="0.00" min="0" step="0.01"></div>
+            <div class="form-group col-3"><label>Narration / Reason:</label><input type="text" id="dn-narration" class="desktop-input" placeholder="e.g. Shortage / damage claim"></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="postNote('Debit Note')">Post Debit Note</button>
+          <p style="margin-top:8px; color:#444;">Debit Note: Customer ko dein to uska balance (udhaar) barhega. Supplier ke liye post karen to payable kam hoga. Entry party ke ledger me show hogi. Cash par koi asar nahi.</p>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-journal_voucher" class="tab-content">
       <div class="window-frame">
         <div class="window-header">JOURNAL VOUCHER ENTRY</div>
         <div class="window-body">
-          <div class="module-notice">Journal Voucher is not built yet (it needs a full Chart of Accounts first).</div>
+          <div class="module-notice">Journal Voucher is not built yet (it needs a full Chart of Accounts first). Party balance adjustments ke liye Transactions menu me Credit Note / Debit Note use karen, wo ledger me show hote hain.</div>
         </div>
       </div>
     </section>
@@ -555,10 +747,13 @@
       <div class="window-frame">
         <div class="window-header">DAILY SALES & CASH CLOSING SUMMARY</div>
         <div class="window-body">
-          <div style="margin-bottom:8px;"><button class="btn btn-secondary" onclick="window.print()">Print Summary</button></div>
+          <div style="margin-bottom:8px; display:flex; gap:8px; align-items:end; flex-wrap:wrap;">
+            <div class="form-group"><label>Select Date:</label><input type="date" id="daily-sales-date" class="desktop-input" onchange="loadDailySales()"></div>
+            <button class="btn btn-secondary" onclick="window.print()">Print Summary</button>
+          </div>
           <table class="desktop-table">
-            <thead><tr><th>Date</th><th>Total Invoices</th><th>Gross Sales</th><th>Discount</th><th>Net Revenue (Rs)</th></tr></thead>
-            <tbody id="daily-sales-tbody"><tr><td colspan="5" class="text-center">Loading sales summary...</td></tr></tbody>
+            <thead><tr><th>Date</th><th>Total Invoices</th><th>Gross Sales</th><th>Discount</th><th>Net Revenue (Rs)</th><th>Cash Received (Rs)</th><th>Credit Due (Rs)</th></tr></thead>
+            <tbody id="daily-sales-tbody"><tr><td colspan="7" class="text-center">Loading sales summary...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -584,6 +779,12 @@
         <div class="window-body">
           <div class="form-row">
             <div class="form-group col-4"><label>Select Customer / Party:</label><select id="ledger-cust-select" class="desktop-input" onchange="loadCustomerLedger()"><option value="">Select Customer</option></select></div>
+            <div class="form-group col-3"><label>From Date:</label><input type="date" id="ledger-cust-from" class="desktop-input"></div>
+            <div class="form-group col-3"><label>To Date:</label><input type="date" id="ledger-cust-to" class="desktop-input"></div>
+            <div class="form-group col-2"><label>&nbsp;</label>
+              <button class="btn btn-primary" onclick="loadCustomerLedger()">Show</button>
+              <button class="btn btn-secondary" onclick="window.print()">Print</button>
+            </div>
           </div>
           <table class="desktop-table" style="margin-top:10px;">
             <thead><tr><th>Date</th><th>Voucher Type</th><th>Ref No</th><th>Debit (Rs)</th><th>Credit (Rs)</th><th>Balance (Rs)</th></tr></thead>
@@ -603,6 +804,12 @@
               <label>Select Supplier / Distributor:</label>
               <select id="ledger-supp-select" class="desktop-input" onchange="loadSupplierLedger()"><option value="">Select Supplier</option></select>
             </div>
+            <div class="form-group col-3"><label>From Date:</label><input type="date" id="ledger-supp-from" class="desktop-input"></div>
+            <div class="form-group col-3"><label>To Date:</label><input type="date" id="ledger-supp-to" class="desktop-input"></div>
+            <div class="form-group col-2"><label>&nbsp;</label>
+              <button class="btn btn-primary" onclick="loadSupplierLedger()">Show</button>
+              <button class="btn btn-secondary" onclick="window.print()">Print</button>
+            </div>
           </div>
           <table class="desktop-table" style="margin-top:10px;">
             <thead><tr><th>Date</th><th>Voucher Type</th><th>Ref No</th><th>Debit (Rs)</th><th>Credit (Rs)</th><th>Balance (Rs)</th></tr></thead>
@@ -613,6 +820,109 @@
     </section>
 
     <!-- 19. TRIAL BALANCE PAGE -->
+    <section id="tab-stock_ledger" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">STOCK LEDGER (PER PRODUCT MOVEMENT)</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-4"><label>Product:</label><select id="stock-ledger-product" class="desktop-input"><option value="">Select Product</option></select></div>
+            <div class="form-group col-3"><label>From Date:</label><input type="date" id="stock-ledger-from" class="desktop-input"></div>
+            <div class="form-group col-3"><label>To Date:</label><input type="date" id="stock-ledger-to" class="desktop-input"></div>
+            <div class="form-group col-2"><label>&nbsp;</label>
+              <button class="btn btn-primary" onclick="loadStockLedger()">Show</button>
+              <button class="btn btn-secondary" onclick="window.print()">Print</button>
+            </div>
+          </div>
+          <div id="stock-ledger-summary" style="margin:8px 0; font-size:13px;"></div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Reference</th><th>Batch</th><th>Stock In</th><th>Stock Out</th><th>Balance</th></tr></thead>
+              <tbody id="stock-ledger-tbody"><tr><td colspan="6" style="text-align:center;">Select a product and click Show.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-cash_book" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">CASH BOOK / DAY BOOK</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-3"><label>From Date:</label><input type="date" id="cashbook-from" class="desktop-input"></div>
+            <div class="form-group col-3"><label>To Date:</label><input type="date" id="cashbook-to" class="desktop-input"></div>
+            <div class="form-group col-3"><label>&nbsp;</label>
+              <button class="btn btn-primary" onclick="loadCashBook()">Show</button>
+              <button class="btn btn-secondary" onclick="document.getElementById('cashbook-from').value='';document.getElementById('cashbook-to').value='';loadCashBook()">All Time</button>
+              <button class="btn btn-secondary" onclick="window.print()">Print</button>
+            </div>
+          </div>
+          <div id="cashbook-summary" style="margin:8px 0; font-size:13px;"></div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th>Cash In</th><th>Cash Out</th><th>Balance</th></tr></thead>
+              <tbody id="cashbook-tbody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody>
+            </table>
+          </div>
+          <p style="margin-top:8px; color:#444;">Note: Opening balance pichli tamam cash entries se calculate hota hai (system me alag opening cash entry nahi hai).</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-salesman_statement" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">SALESMAN STATEMENT &amp; COMMISSION</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-4"><label>Salesman:</label><select id="sm-statement-select" class="desktop-input"><option value="">Select Salesman</option></select></div>
+            <div class="form-group col-3"><label>From Date:</label><input type="date" id="sm-statement-from" class="desktop-input"></div>
+            <div class="form-group col-3"><label>To Date:</label><input type="date" id="sm-statement-to" class="desktop-input"></div>
+            <div class="form-group col-2"><label>&nbsp;</label>
+              <button class="btn btn-primary" onclick="loadSalesmanStatement()">Show</button>
+              <button class="btn btn-secondary" onclick="window.print()">Print</button>
+            </div>
+          </div>
+          <div id="sm-statement-summary" style="margin:8px 0; font-size:13px;"></div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Invoice / Voucher</th><th>Customer / Narration</th><th>Type</th><th>Amount</th></tr></thead>
+              <tbody id="sm-statement-tbody"><tr><td colspan="5" style="text-align:center;">Select a salesman and click Show.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="form-row" style="margin-top:12px;">
+            <div class="form-group col-4"><label>Pay Commission (Rs):</label><input type="number" id="sm-commission-amount" class="desktop-input" value="0.00" min="0" step="0.01"></div>
+            <div class="form-group col-4"><label>Narration:</label><input type="text" id="sm-commission-narration" class="desktop-input" placeholder="e.g. Commission paid"></div>
+            <div class="form-group col-4"><label>&nbsp;</label><button class="btn btn-primary" onclick="payCommission()">Pay Commission</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-party_balances" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">PARTY BALANCE SUMMARY (RECEIVABLE / PAYABLE)</div>
+        <div class="window-body">
+          <button class="btn btn-primary" onclick="loadPartyBalances()">Refresh</button>
+          <button class="btn btn-secondary" onclick="window.print()">Print</button>
+          <div id="party-balances-summary" style="margin:8px 0; font-size:13px;"></div>
+          <h4 style="margin:10px 0 4px;">Customers - Hamain Lena Hai (Receivable)</h4>
+          <div class="table-container">
+            <table class="data-table">
+              <thead><tr><th>Code</th><th>Customer</th><th>City</th><th>Phone</th><th>Balance</th></tr></thead>
+              <tbody id="party-cust-tbody"><tr><td colspan="5" style="text-align:center;">Loading...</td></tr></tbody>
+            </table>
+          </div>
+          <h4 style="margin:14px 0 4px;">Suppliers - Hamain Dena Hai (Payable)</h4>
+          <div class="table-container">
+            <table class="data-table">
+              <thead><tr><th>Code</th><th>Supplier</th><th>Phone</th><th>Balance</th></tr></thead>
+              <tbody id="party-supp-tbody"><tr><td colspan="4" style="text-align:center;">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-trial_balance" class="tab-content">
       <div class="window-frame">
         <div class="window-header">TRIAL BALANCE REPORT</div>
@@ -627,6 +937,12 @@
       <div class="window-frame">
         <div class="window-header">TRADING & PROFIT / LOSS ACCOUNT STATEMENT</div>
         <div class="window-body">
+          <div style="margin-bottom:8px; display:flex; gap:8px; align-items:end; flex-wrap:wrap;">
+            <div class="form-group"><label>From Date:</label><input type="date" id="pl-from" class="desktop-input"></div>
+            <div class="form-group"><label>To Date:</label><input type="date" id="pl-to" class="desktop-input"></div>
+            <button class="btn btn-primary" onclick="loadProfitLoss()">Show</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('pl-from').value='';document.getElementById('pl-to').value='';loadProfitLoss();">All Time</button>
+          </div>
           <table class="desktop-table">
             <thead><tr><th>Particulars</th><th>Amount (Rs)</th></tr></thead>
             <tbody id="pl-tbody"><tr><td colspan="2" class="text-center">Loading...</td></tr></tbody>
@@ -672,9 +988,16 @@
       <div class="window-frame">
         <div class="window-header">SALES HISTORY & INVOICE LOG</div>
         <div class="window-body">
+          <div style="margin-bottom:8px; display:flex; gap:8px; align-items:end; flex-wrap:wrap;">
+            <div class="form-group"><label>From Date:</label><input type="date" id="history-from" class="desktop-input"></div>
+            <div class="form-group"><label>To Date:</label><input type="date" id="history-to" class="desktop-input"></div>
+            <button class="btn btn-primary" onclick="loadSalesHistory()">Show</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('history-from').value='';document.getElementById('history-to').value='';loadSalesHistory();">All</button>
+            <span id="history-count" style="font-weight:bold; color:#000080;"></span>
+          </div>
           <table class="desktop-table">
-            <thead><tr><th>Invoice #</th><th>Date & Time</th><th>Customer / Party Name</th><th>Salesman</th><th>Type</th><th>Payment Mode</th><th>Net Amount (Rs)</th><th>Action</th></tr></thead>
-            <tbody id="sales-history-tbody"><tr><td colspan="8" class="text-center">Loading history log...</td></tr></tbody>
+            <thead><tr><th>Invoice #</th><th>Date & Time</th><th>Customer / Party Name</th><th>Salesman</th><th>Type</th><th>Payment Mode</th><th>Net Amount (Rs)</th><th>Paid (Rs)</th><th>Due (Rs)</th><th>Action</th></tr></thead>
+            <tbody id="sales-history-tbody"><tr><td colspan="10" class="text-center">Loading history log...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -696,10 +1019,15 @@
   <!-- MODALS -->
   <div id="modal-add-product" class="modal-overlay">
     <div class="modal-dialog">
-      <div class="modal-header">ADD NEW PRODUCT ITEM</div>
+      <div class="modal-header" id="product-modal-title">ADD NEW PRODUCT ITEM</div>
       <div class="modal-body">
+        <input type="hidden" id="edit-prod-id" value="">
         <div class="form-group"><label>Product Description:</label><input type="text" id="new-prod-name" class="desktop-input"></div>
-        <div class="form-group"><label>Company Title:</label><input type="text" id="new-prod-company" class="desktop-input"></div>
+        <div class="form-row">
+          <div class="form-group col-6"><label>Code / Barcode (blank = auto):</label><input type="text" id="new-prod-code" class="desktop-input" placeholder="Scan or type manufacturer barcode"></div>
+          <div class="form-group col-6"><label>Rack #:</label><input type="text" id="new-prod-rack" class="desktop-input" placeholder="e.g. A-3"></div>
+        </div>
+        <div class="form-group"><label>Company Title:</label><input type="text" id="new-prod-company" class="desktop-input" list="company-names-list" placeholder="Select or type company name"><datalist id="company-names-list"></datalist></div>
         <div class="form-row">
           <div class="form-group col-6"><label>Unit:</label><input type="text" id="new-prod-unit" class="desktop-input" value="Box"></div>
           <div class="form-group col-6"><label>Pack Size:</label><input type="text" id="new-prod-pack" class="desktop-input" value="1x10"></div>
@@ -709,7 +1037,7 @@
           <div class="form-group col-6"><label>Retail RP:</label><input type="number" id="new-prod-rp" class="desktop-input" value="0.00"></div>
         </div>
         <div class="form-row">
-          <div class="form-group col-6"><label>Initial Stock Qty:</label><input type="number" id="new-prod-stock" class="desktop-input" value="0"></div>
+          <div class="form-group col-6" id="new-prod-stock-group"><label>Initial Stock Qty:</label><input type="number" id="new-prod-stock" class="desktop-input" value="0"></div>
           <div class="form-group col-6"><label>Min Stock Level:</label><input type="number" id="new-prod-min" class="desktop-input" value="10"></div>
         </div>
       </div>
@@ -722,8 +1050,9 @@
 
   <div id="modal-add-company" class="modal-overlay">
     <div class="modal-dialog">
-      <div class="modal-header">ADD NEW COMPANY TITLE</div>
+      <div class="modal-header" id="company-modal-title">ADD NEW COMPANY TITLE</div>
       <div class="modal-body">
+        <input type="hidden" id="edit-cmp-id" value="">
         <div class="form-group"><label>Company Name:</label><input type="text" id="new-cmp-name" class="desktop-input"></div>
         <div class="form-group"><label>Address:</label><input type="text" id="new-cmp-addr" class="desktop-input"></div>
         <div class="form-group"><label>Phone:</label><input type="text" id="new-cmp-phone" class="desktop-input"></div>
@@ -737,15 +1066,19 @@
 
   <div id="modal-add-customer" class="modal-overlay">
     <div class="modal-dialog">
-      <div class="modal-header">ADD NEW CUSTOMER / PARTY</div>
+      <div class="modal-header" id="customer-modal-title">ADD NEW CUSTOMER / PARTY</div>
       <div class="modal-body">
+        <input type="hidden" id="edit-cust-id" value="">
         <div class="form-group"><label>Customer Name:</label><input type="text" id="new-cust-name" class="desktop-input"></div>
         <div class="form-group"><label>Area / Market:</label><input type="text" id="new-cust-area" class="desktop-input"></div>
         <div class="form-row">
           <div class="form-group col-6"><label>Phone Number:</label><input type="text" id="new-cust-phone" class="desktop-input"></div>
-          <div class="form-group col-6"><label>City:</label><input type="text" id="new-cust-city" class="desktop-input" value="Lahore"></div>
+          <div class="form-group col-6"><label>City:</label><input type="text" id="new-cust-city" class="desktop-input" placeholder="City"></div>
         </div>
-        <div class="form-group"><label>Credit Limit (Rs):</label><input type="number" id="new-cust-credit" class="desktop-input" value="50000"></div>
+        <div class="form-row">
+          <div class="form-group col-6"><label>Credit Limit (Rs):</label><input type="number" id="new-cust-credit" class="desktop-input" value="0" min="0"></div>
+          <div class="form-group col-6"><label>Opening Balance (purana udhaar):</label><input type="number" id="new-cust-opening" class="desktop-input" value="0" step="0.01"></div>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeModal('modal-add-customer')">Cancel</button>
@@ -756,15 +1089,37 @@
 
   <div id="modal-add-supplier" class="modal-overlay">
     <div class="modal-dialog">
-      <div class="modal-header">ADD NEW SUPPLIER</div>
+      <div class="modal-header" id="supplier-modal-title">ADD NEW SUPPLIER</div>
       <div class="modal-body">
+        <input type="hidden" id="edit-supp-id" value="">
         <div class="form-group"><label>Supplier Name:</label><input type="text" id="new-supp-name" class="desktop-input"></div>
         <div class="form-group"><label>Office Address:</label><input type="text" id="new-supp-address" class="desktop-input"></div>
-        <div class="form-group"><label>Contact Phone:</label><input type="text" id="new-supp-phone" class="desktop-input"></div>
+        <div class="form-row">
+          <div class="form-group col-6"><label>Contact Phone:</label><input type="text" id="new-supp-phone" class="desktop-input"></div>
+          <div class="form-group col-6"><label>Opening Balance (purana payable):</label><input type="number" id="new-supp-opening" class="desktop-input" value="0" step="0.01"></div>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeModal('modal-add-supplier')">Cancel</button>
         <button class="btn btn-primary" onclick="saveNewSupplier()">Save Supplier</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-add-salesman" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header" id="salesman-modal-title">ADD NEW SALESMAN</div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-sm-id" value="">
+        <div class="form-group"><label>Salesman Name:</label><input type="text" id="new-sm-name" class="desktop-input"></div>
+        <div class="form-row">
+          <div class="form-group col-6"><label>Phone:</label><input type="text" id="new-sm-phone" class="desktop-input"></div>
+          <div class="form-group col-6"><label>Commission Rate (%):</label><input type="number" id="new-sm-commission" class="desktop-input" value="0" min="0" max="100" step="0.01"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-add-salesman')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewSalesman()">Save Salesman</button>
       </div>
     </div>
   </div>
@@ -774,7 +1129,7 @@
       <div class="modal-header">BACKUP DATABASE</div>
       <div class="modal-body">
         <p>Creates a dated copy of <strong>pharma.db</strong> in the folder:</p>
-        <input type="text" class="desktop-input" value="SEASOFT\DATA\backups\" style="margin-top:5px; width:100%;" readonly>
+        <input type="text" class="desktop-input" value="DATA\backups\" style="margin-top:5px; width:100%;" readonly>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeModal('modal-backup')">Cancel</button>
@@ -788,8 +1143,8 @@
       <div class="modal-header">CONFIGURATION &amp; NETWORK SETTINGS</div>
       <div class="modal-body">
         <div class="form-group"><label>Server Address:</label><input type="text" class="desktop-input" value="http://localhost:3000 (this computer only)" readonly></div>
-        <div class="form-group"><label>Database File:</label><input type="text" class="desktop-input" value="SEASOFT\DATA\pharma.db (SQLite)" readonly></div>
-        <div class="form-group"><label>Backups Folder:</label><input type="text" class="desktop-input" value="SEASOFT\DATA\backups\" readonly></div>
+        <div class="form-group"><label>Database File:</label><input type="text" class="desktop-input" value="DATA\pharma.db (SQLite)" readonly></div>
+        <div class="form-group"><label>Backups Folder:</label><input type="text" class="desktop-input" value="DATA\backups\" readonly></div>
       </div>
       <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-settings')">Close</button></div>
     </div>
@@ -812,7 +1167,7 @@
 
         <div class="form-group" style="margin-bottom: 10px;">
           <label style="font-weight: bold;">Current (Old) Password:</label>
-          <input type="password" id="change-pwd-old" class="desktop-input" placeholder="Enter current password (Default: 123)">
+          <input type="password" id="change-pwd-old" class="desktop-input" placeholder="Enter current password">
         </div>
 
         <div class="form-group" style="margin-bottom: 15px;">
@@ -831,7 +1186,7 @@
     <div class="modal-dialog">
       <div class="modal-header">PRIVACY POLICY</div>
       <div class="modal-body">
-        <p><strong>MUSHTAQ MEDICINE COMPANY Privacy Policy</strong></p>
+        <p><strong>LIAQUAT TRADERS Privacy Policy</strong></p>
         <p>All database records are preserved strictly on local storage. No external tracking is enabled.</p>
       </div>
       <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-privacy')">OK</button></div>
@@ -842,7 +1197,7 @@
     <div class="modal-dialog">
       <div class="modal-header">TERMS & CONDITIONS</div>
       <div class="modal-body">
-        <p><strong>MUSHTAQ MEDICINE COMPANY Operating Terms</strong></p>
+        <p><strong>LIAQUAT TRADERS Operating Terms</strong></p>
         <p>Designed for pharmaceutical distribution, retail counter billing, and inventory control.</p>
       </div>
       <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-terms')">OK</button></div>
@@ -896,26 +1251,29 @@
   <!-- PRINTABLE RECEIPT TEMPLATE WITH LOGO -->
   <div id="printable-area" class="printable-invoice">
     <div class="print-header">
-      <img src="logo.jpg" alt="Mushtaq Medicine Company Logo" style="max-height: 70px; width: auto; margin-bottom: 6px;">
-      <h2>MUSHTAQ MEDICINE COMPANY</h2>
-      <p>Pharma Distribution & Retail Management System</p>
+      <img src="logo.jpg" alt="Liaquat Traders Logo" style="max-height: 70px; width: auto; margin-bottom: 6px;">
+      <h2>LIAQUAT TRADERS</h2>
+      <p>Distributor and Wholesale Dealer</p>
+      <p>Phone: 061-4570399, 0313-7345007, 0300-6303794</p>
       <p>Sales Invoice</p>
       <hr>
     </div>
     <div class="print-details">
-      <div><strong>Invoice #:</strong> <span id="print-inv-no">INV-1001</span></div>
+      <div><strong>Invoice #:</strong> <span id="print-inv-no">INV-0001</span></div>
       <div><strong>Date:</strong> <span id="print-date">2026-10-06</span></div>
       <div><strong>Customer:</strong> <span id="print-customer">Cash Customer</span></div>
       <div><strong>Payment:</strong> <span id="print-payment">Cash</span></div>
     </div>
     <table class="print-table">
-      <thead><tr><th>Item Description</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
+      <thead><tr><th>Item Description</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Bonus</th><th>Rate</th><th>Disc %</th><th>Total</th></tr></thead>
       <tbody id="print-items-tbody"></tbody>
     </table>
     <div class="print-totals">
       <div>Gross Total: <span id="print-gross">Rs 0.00</span></div>
       <div>Discount Allowed: <span id="print-discount">Rs 0.00</span></div>
       <div><strong>Net Amount Payable: <span id="print-net">Rs 0.00</span></strong></div>
+      <div>Paid: <span id="print-paid">Rs 0.00</span></div>
+      <div><strong>Balance Due: <span id="print-due">Rs 0.00</span></strong></div>
     </div>
   </div>
 
@@ -932,7 +1290,7 @@
       <a onclick="openModal('modal-terms')" style="color:#000; text-decoration:underline; cursor:pointer;">Terms & Conditions</a>
     </div>
     <div class="status-right">
-      <span>MUSHTAQ MEDICINE COMPANY v2.0 Enterprise</span>
+      <span>LIAQUAT TRADERS v2.0</span>
     </div>
   </footer>
 
