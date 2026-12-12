@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MUSHTAQ MEDICINE COMPANY - Distribution & Retail System</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <link rel="shortcut icon" type="image/jpeg" href="logo.jpg">
+  <link rel="apple-touch-icon" href="logo.jpg">
+  
+  <!-- META LOGO & OPEN GRAPH TAGS -->
+  <meta property="og:title" content="MUSHTAQ MEDICINE COMPANY - Distribution &amp; Retail System">
+  <meta property="og:description" content="Pharma Distribution &amp; Accounting Management System">
+  <meta property="og:image" content="logo.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MUSHTAQ MEDICINE COMPANY">
+  <meta name="twitter:image" content="logo.jpg">
+
+  <link rel="stylesheet" href="app.css">
+  <!-- JsBarcode library for barcode vector rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+</head>
+<body class="desktop-body">
+
+  <!-- SYSTEM USER LOGIN MODAL -->
+  <div id="modal-login" class="modal-overlay active" style="z-index: 9999;">
+    <div class="modal-dialog" style="width: 380px;">
+      <div class="modal-header">MUSHTAQ MEDICINE COMPANY - USER LOGIN</div>
+      <div class="modal-body" style="padding: 15px; text-align: center;">
+        <div style="margin-bottom: 10px;">
+          <img src="logo.jpg" alt="Mushtaq Medicine Company Logo" style="max-height: 80px; width: auto;">
+        </div>
+        <div style="font-size: 16px; font-weight: bold; color: #000080; margin-bottom: 4px;">MUSHTAQ MEDICINE COMPANY</div>
+        <div style="font-size: 11px; color: #444; margin-bottom: 15px;">Pharma Distribution & Retail Management System</div>
+
+        <div id="login-error" style="color: #800000; font-weight: bold; margin-bottom: 10px; text-align: center; display: none;"></div>
+
+        <div class="form-group" style="margin-bottom: 10px; text-align: left;">
+          <label style="font-weight: bold;">Select User Name:</label>
+          <select id="login-username" class="desktop-input" style="font-size: 12px; font-weight: bold;">
+            <option value="ADMIN">ADMIN (Administrator)</option>
+            <option value="OPERATOR">OPERATOR (Counter User)</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 15px; text-align: left;">
+          <label style="font-weight: bold;">User Password:</label>
+          <input type="password" id="login-password" class="desktop-input" placeholder="Enter password" onkeydown="if(event.key==='Enter'){event.preventDefault();performSystemLogin();}">
+        </div>
+      </div>
+      <div class="modal-footer" style="text-align: center;">
+        <button class="btn btn-primary" style="padding: 6px 20px;" onclick="performSystemLogin()">Login [Enter]</button>
+        <button class="btn btn-secondary" style="padding: 6px 15px; margin-left: 10px;" onclick="alert('Access Denied. Software Requires Authentication.')">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP TITLE BAR WITH CUSTOM LOGO -->
+  <header class="app-titlebar">
+    <div class="titlebar-left">
+      <img src="logo.jpg" alt="Logo" style="height: 20px; width: auto; background: #fff; padding: 1px; border: 1px solid #ccc;">
+      <span class="app-title">MUSHTAQ MEDICINE COMPANY - Distribution & Retail System</span>
+    </div>
+    <div class="titlebar-right" style="display: flex; align-items: center; gap: 8px;">
+      <span class="user-badge" id="current-user-badge">USER: NOT LOGGED IN</span>
+      <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 11px; background: #000080; color: #fff; border: 1px solid #000; cursor: pointer; font-weight: bold;" onclick="openModal('modal-change-password')">Change Password</button>
+      <button class="btn btn-secondary" style="padding: 2px 10px; font-size: 11px; background: #800000; color: #fff; border: 1px solid #000; cursor: pointer; font-weight: bold;" onclick="performSystemLogout()">Logout [Alt+L]</button>
+      <span class="db-badge">STATUS: ONLINE</span>
+    </div>
+  </header>
+
+  <!-- TOP MENU BAR -->
+  <nav class="app-menubar">
+    <div class="menu-item dropdown">
+      Master Entries &#9662;
+      <div class="dropdown-content">
+        <a onclick="openTab('products')">Product & Medicine Entry</a>
+        <a onclick="openTab('barcode_stickers')">Barcode Sticker Generator & Print</a>
+        <a onclick="openTab('companies')">Company Title Entry</a>
+        <a onclick="openTab('customers')">Customer / Party Entry</a>
+        <a onclick="openTab('suppliers')">Supplier / Distributor Entry</a>
+        <a onclick="openTab('salesmen')">Salesman Master Entry</a>
+        <a onclick="openTab('chart_accounts')">Chart of Accounts</a>
+      </div>
+    </div>
+    <div class="menu-item dropdown">
+      Transactions &#9662;
+      <div class="dropdown-content">
+        <a onclick="openTab('pos')">Sale Invoice Entry (Counter / Regular)</a>
+        <a onclick="openTab('sale_return')">Sale Return Invoice Entry</a>
+        <a onclick="openTab('purchases')">Purchase Bill Receiving Entry</a>
+        <a onclick="openTab('cash_receipt')">Cash Receipt Voucher</a>
+        <a onclick="openTab('cash_payment')">Cash Payment Voucher</a>
+        <a onclick="openTab('journal_voucher')">Journal Voucher</a>
+      </div>
+    </div>
+    <div class="menu-item dropdown">
+      Reports &#9662;
+      <div class="dropdown-content">
+        <a onclick="openTab('stock_report')">Stock Position Report</a>
+        <a onclick="openTab('stock_register')">Stock Register (Item / Party Wise)</a>
+        <a onclick="openTab('daily_sales')">Daily Sales Summary</a>
+        <a onclick="openTab('salesman_perf')">Salesman Performance Report</a>
+        <a onclick="openTab('customer_ledger')">Customer Ledger Statement</a>
+        <a onclick="openTab('supplier_ledger')">Supplier Payable Ledger</a>
+        <a onclick="openTab('trial_balance')">Trial Balance Report</a>
+        <a onclick="openTab('trading_account')">Trading & Profit / Loss</a>
+        <a onclick="openTab('top_ten')">Top 10 Products & Customers</a>
+        <a onclick="openTab('expiry_report')">Batch Expiry Alert Report</a>
+        <a onclick="openTab('sales_history')">Sales History & Invoice Log</a>
+      </div>
+    </div>
+    <div class="menu-item dropdown">
+      Utilities & System &#9662;
+      <div class="dropdown-content">
+        <a onclick="openTab('barcode_stickers')">Barcode Sticker Printing</a>
+        <a onclick="performSystemLogout()">Switch User / Logout [Alt+L]</a>
+        <a onclick="openModal('modal-change-password')">Change User Password</a>
+        <a onclick="openModal('modal-settings')">Configuration & Network Settings</a>
+        <a onclick="openTab('balance_update')">Account Balance Updation</a>
+        <a onclick="openModal('modal-backup')">Backup Database</a>
+        <a onclick="openModal('modal-privacy')">Privacy Policy Page</a>
+        <a onclick="openModal('modal-terms')">Terms & Conditions Page</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- SHORTCUT TOOLBAR -->
+  <div class="app-toolbar">
+    <button class="tool-btn" onclick="openTab('pos')">[F2] Sale Invoice</button>
+    <button class="tool-btn" onclick="openTab('purchases')">[F3] Purchase Bill</button>
+    <button class="tool-btn" onclick="openTab('products')">[F4] Products Catalog</button>
+    <button class="tool-btn" onclick="openTab('customers')">[F5] Customer Entry</button>
+    <button class="tool-btn" onclick="openTab('stock_report')">[F6] Stock Position</button>
+    <button class="tool-btn" onclick="openTab('daily_sales')">[F7] Daily Sales</button>
+    <button class="tool-btn" onclick="openTab('customer_ledger')">[F8] Customer Ledger</button>
+    <button class="tool-btn" onclick="openTab('barcode_stickers')">[F10] Barcode Stickers</button>
+    <button class="tool-btn" onclick="refreshCurrentTab()">[F9] Refresh Data</button>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="app-workspace">
+
+    <!-- 1. SALE INVOICE VIEW -->
+    <section id="tab-pos" class="tab-content active">
+      <div class="window-frame">
+        <div class="window-header" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>SALE INVOICE ENTRY (COUNTER / REGULAR BILLING)</span>
+          <span id="pos-inv-type-badge" style="background:#000080; color:#fff; padding:2px 8px; font-size:11px; font-weight:bold;">COUNTER SALE</span>
+        </div>
+        <div class="window-body">
+
+          <!-- TOP ROW: PARTY SELECTION, LEDGER BUTTON, INVOICE TYPE & BARCODE SCANNER (RIGHT SHIFTED, HALF WIDTH) -->
+          <div class="form-row align-end" style="margin-bottom: 8px; gap: 8px; flex-wrap: wrap;">
+            
+            <!-- Customer / Party Name + View Ledger -->
+            <div class="form-group" style="flex: 2; min-width: 240px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                <label style="font-weight: bold; margin-bottom: 0;">Customer / Party Name:</label>
+                <button type="button" id="pos-view-ledger-btn" class="btn btn-secondary" style="padding: 1px 6px; font-size: 10px; background: #000080; color: #fff; border: 1px solid #000; cursor: pointer; display: none;" onclick="openSelectedPartyLedger()">
+                  View Ledger
+                </button>
+              </div>
+              <select id="pos-customer" class="desktop-input" onchange="onPosCustomerChange()">
+                <option value="">Cash Customer (Counter Sale)</option>
+              </select>
+            </div>
+
+            <!-- Salesman -->
+            <div class="form-group" style="flex: 1.2; min-width: 140px;">
+              <label style="font-weight: bold;">Salesman:</label>
+              <select id="pos-salesman" class="desktop-input">
+                <option value="">House Account</option>
+              </select>
+            </div>
+
+            <!-- Invoice Type Display -->
+            <div class="form-group" style="flex: 1; min-width: 120px;">
+              <label style="font-weight: bold;">Invoice Type:</label>
+              <input type="text" id="pos-type-display" class="desktop-input" value="Counter Sale" readonly style="font-weight: bold; background: #f0f0f0; color: #000080;">
+              <input type="hidden" id="pos-type" value="Counter">
+            </div>
+
+            <!-- Payment Mode -->
+            <div class="form-group" style="flex: 1; min-width: 110px;">
+              <label style="font-weight: bold;">Payment Mode:</label>
+              <select id="pos-payment-mode" class="desktop-input">
+                <option value="Cash">Cash</option>
+                <option value="Credit">Credit Account</option>
+              </select>
+            </div>
+
+            <!-- BARCODE SCANNER BOX (Shifted to right, half width) -->
+            <div class="form-group" style="flex: 1.5; min-width: 220px; background-color: #ffffcc; border: 1.5px solid #000080; padding: 4px 6px;">
+              <label style="font-weight: bold; color: #000080; font-size: 11px;">BARCODE SCANNER:</label>
+              <input type="text" id="pos-barcode-input" class="desktop-input" placeholder="Scan barcode & press Enter..." style="font-weight: bold; font-size: 12px; margin-top: 2px;" onkeypress="handleBarcodeScan(event)">
+              <div id="barcode-scan-msg" style="color: #008000; font-weight: bold; font-size: 10px; margin-top: 2px;">Scanner Active [Ready]</div>
+            </div>
+
+          </div>
+
+          <!-- MEDICINE SEARCH & SELECTION BAR -->
+          <fieldset class="desktop-fieldset" style="padding: 8px; margin-bottom: 8px;">
+            <legend style="font-weight: bold; color: #000080;">Medicine Search &amp; Selection</legend>
+            <div class="form-row align-end" style="gap: 8px; position: relative;">
+              
+              <!-- SEARCH MEDICINE INPUT WITH AUTOCOMPLETE & COMPACT WIDTH -->
+              <div class="form-group" style="flex: 2.5; min-width: 250px; position: relative;">
+                <label style="font-weight: bold;">Search Medicine (Name / Starting Letters / Code):</label>
+                <input type="text" id="pos-med-search" class="desktop-input" placeholder="Type starting letters (e.g. Pan, P-101)..." autocomplete="off" oninput="onMedicineSearchInput(event)" onkeydown="onMedicineSearchKeydown(event)" onclick="onMedicineSearchFocus()" onfocus="onMedicineSearchFocus()">
+                
+                <!-- Autocomplete Dropdown List -->
+                <div id="med-search-dropdown" class="search-dropdown-list" style="display: none;"></div>
+              </div>
+
+              <!-- SEPARATE AVAILABLE STOCK BOX -->
+              <div class="form-group" style="flex: 1; min-width: 110px;">
+                <label style="font-weight: bold; color: #000080;">Available Stock:</label>
+                <div id="pos-stock-display" class="desktop-input" style="background: #e6f2ff; font-weight: bold; color: #000080; display: flex; align-items: center; justify-content: center; font-size: 13px;">
+                  --
+                </div>
+              </div>
+
+              <!-- PREVIOUS SELLING PRICE FLAG INDICATOR DISPLAY -->
+              <div class="form-group" style="flex: 1.5; min-width: 170px;">
+                <label style="font-weight: bold; color: #660066;">Party Prev Price:</label>
+                <div id="pos-prev-price-display" class="desktop-input" style="background: #fff0f5; font-weight: bold; color: #800080; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center;">
+                  No Party Selected
+                </div>
+              </div>
+
+              <!-- RATE -->
+              <div class="form-group" style="flex: 1; min-width: 90px;">
+                <label>Rate (Rs):</label>
+                <input type="number" id="pos-item-price" class="desktop-input" value="0.00" step="0.01">
+              </div>
+
+              <!-- BATCH NO -->
+              <div class="form-group" style="flex: 1; min-width: 100px;">
+                <label>Batch #:</label>
+                <input type="text" id="pos-item-batch" class="desktop-input" placeholder="FIFO Auto">
+              </div>
+
+              <!-- QTY -->
+              <div class="form-group" style="flex: 0.8; min-width: 70px;">
+                <label>Qty:</label>
+                <input type="number" id="pos-item-qty" class="desktop-input" value="1" min="1">
+              </div>
+
+              <!-- DISC % -->
+              <div class="form-group" style="flex: 0.8; min-width: 70px;">
+                <label>Disc %:</label>
+                <input type="number" id="pos-item-disc" class="desktop-input" value="0" min="0" max="100">
+              </div>
+
+              <!-- ADD LINE BUTTON -->
+              <div class="form-group" style="flex: 1; min-width: 90px;">
+                <button class="btn btn-primary" style="width: 100%; height: 26px; padding: 0 4px;" onclick="addPosItem()">Add Item</button>
+              </div>
+
+            </div>
+          </fieldset>
+
+          <!-- INVOICE ITEMS TABLE WITH INLINE EDITING & BATCH COLUMN (RATE -> BATCH -> QTY) -->
+          <div style="margin-top: 8px; max-height: 280px; overflow-y: auto;">
+            <table class="desktop-table">
+              <thead>
+                <tr>
+                  <th style="width: 40px;">S.No</th>
+                  <th>Product Title</th>
+                  <th style="width: 110px;">Rate (Rs)</th>
+                  <th style="width: 110px;">Batch No</th>
+                  <th style="width: 90px;">Qty</th>
+                  <th style="width: 90px;">Disc %</th>
+                  <th style="width: 130px;">Net Amount (Rs)</th>
+                  <th style="width: 70px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="pos-items-tbody">
+                <tr><td colspan="8" class="text-center">No items added to sale invoice.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pos-summary-bar" style="margin-top: 10px;">
+            <div class="summary-box"><span>Gross Total:</span><strong id="pos-gross">Rs 0.00</strong></div>
+            <div class="summary-box"><span>Discount Allowed:</span><strong id="pos-discount">Rs 0.00</strong></div>
+            <div class="summary-box highlight"><span>Net Amount Payable:</span><strong id="pos-net">Rs 0.00</strong></div>
+            <div class="summary-box"><span>Cash Received:</span><input type="number" id="pos-paid" class="desktop-input" style="width:100px; display:inline-block;" value="0" oninput="calculatePosChange()"></div>
+            <div class="summary-box"><span>Balance Change:</span><strong id="pos-change">Rs 0.00</strong></div>
+          </div>
+
+          <div style="margin-top: 10px; text-align: right;">
+            <button class="btn btn-danger" onclick="clearPosBill()">Clear Invoice</button>
+            <button class="btn btn-success" onclick="saveAndPrintPosBill('A4')">Save &amp; Print Invoice (A4)</button>
+            <button class="btn btn-primary" onclick="saveAndPrintPosBill('Thermal')">Save &amp; Print Receipt (80mm)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BARCODE STICKER GENERATOR PAGE -->
+    <section id="tab-barcode_stickers" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">BARCODE STICKER PRINT GENERATOR & DESIGNER</div>
+        <div class="window-body">
+          <div class="form-row align-end">
+            <div class="form-group col-4">
+              <label>Select Product / Medicine Item:</label>
+              <select id="sticker-item-select" class="desktop-input" onchange="previewBarcodeSticker()">
+                <option value="">Select product for barcode printing...</option>
+              </select>
+            </div>
+            <div class="form-group col-2">
+              <label>Sticker Quantity:</label>
+              <input type="number" id="sticker-qty" class="desktop-input" value="10" min="1" max="500">
+            </div>
+            <div class="form-group col-3">
+              <label>Label Size Format:</label>
+              <select id="sticker-size" class="desktop-input">
+                <option value="50x25">Standard Label (50mm x 25mm)</option>
+                <option value="38x25">Compact Label (38mm x 25mm)</option>
+              </select>
+            </div>
+            <div class="form-group col-3">
+              <button class="btn btn-primary" style="width:100%" onclick="generateBarcodeStickers()">Generate & Print Stickers</button>
+            </div>
+          </div>
+
+          <!-- BARCODE STICKER LIVE PREVIEW BOX -->
+          <fieldset class="desktop-fieldset" style="margin-top: 15px;">
+            <legend>Barcode Sticker Live Preview</legend>
+            <div id="sticker-preview-box" style="background-color: #fff; border: 1px dashed #7a7a7a; padding: 15px; text-align: center; display: flex; justify-content: center; align-items: center; min-height: 120px;">
+              <span style="color: #666;">Select a product above to generate live barcode preview.</span>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PRODUCTS MASTER PAGE -->
+    <section id="tab-products" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">PRODUCT & MEDICINE MASTER CATALOG</div>
+        <div class="window-body">
+          <div style="margin-bottom: 8px;">
+            <button class="btn btn-primary" onclick="openModal('modal-add-product')">Add New Product</button>
+            <input type="text" id="prod-search" class="desktop-input" placeholder="Search product name or code..." style="width:250px; margin-left:10px;" onkeyup="filterProductsTable()">
+          </div>
+          <table class="desktop-table">
+            <thead>
+              <tr>
+                <th>Code</th><th>Product Title</th><th>Company Title</th><th>Unit</th><th>Pack Size</th><th>Purchase TP</th><th>Retail RP</th><th>Stock Qty</th><th>Rack #</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody"><tr><td colspan="10" class="text-center">Loading products...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. COMPANIES MASTER PAGE -->
+    <section id="tab-companies" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">COMPANY TITLE ENTRY</div>
+        <div class="window-body">
+          <div style="margin-bottom:8px;">
+            <button class="btn btn-primary" onclick="openModal('modal-add-company')">Add New Company</button>
+          </div>
+          <table class="desktop-table">
+            <thead>
+              <tr><th>Code</th><th>Company Name</th><th>Address</th><th>Phone</th></tr>
+            </thead>
+            <tbody id="companies-tbody"><tr><td colspan="4" class="text-center">Loading companies...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CUSTOMERS MASTER PAGE -->
+    <section id="tab-customers" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">CUSTOMER / PARTY MASTER DEFINITION</div>
+        <div class="window-body">
+          <div style="margin-bottom: 8px;">
+            <button class="btn btn-primary" onclick="openModal('modal-add-customer')">Add New Customer</button>
+          </div>
+          <table class="desktop-table">
+            <thead>
+              <tr><th>Party Code</th><th>Customer Title</th><th>Area / Market</th><th>City</th><th>Phone</th><th>Credit Limit</th><th>Current Balance</th></tr>
+            </thead>
+            <tbody id="customers-tbody"><tr><td colspan="7" class="text-center">Loading customers...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SUPPLIERS MASTER PAGE -->
+    <section id="tab-suppliers" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">SUPPLIER / DISTRIBUTOR DEFINITION</div>
+        <div class="window-body">
+          <div style="margin-bottom: 8px;">
+            <button class="btn btn-primary" onclick="openModal('modal-add-supplier')">Add New Supplier</button>
+          </div>
+          <table class="desktop-table">
+            <thead>
+              <tr><th>Code</th><th>Supplier Name</th><th>Address</th><th>Phone</th><th>Balance</th></tr>
+            </thead>
+            <tbody id="suppliers-tbody"><tr><td colspan="5" class="text-center">Loading suppliers...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SALESMEN MASTER PAGE -->
+    <section id="tab-salesmen" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">SALESMAN MASTER DEFINITION</div>
+        <div class="window-body">
+          <table class="desktop-table">
+            <thead><tr><th>Code</th><th>Salesman Name</th><th>Phone</th><th>Commission Rate (%)</th></tr></thead>
+            <tbody id="salesmen-tbody"><tr><td colspan="4" class="text-center">Loading salesmen...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CHART OF ACCOUNTS PAGE -->
+    <section id="tab-chart_accounts" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">CHART OF ACCOUNTS &amp; GENERAL LEDGER CODES</div>
+        <div class="window-body">
+          <div class="module-notice">This module is not built yet. Customer and supplier accounts are managed from Customer Entry and Supplier Entry.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. SALE RETURN PAGE -->
+    <section id="tab-sale_return" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">SALE RETURN INVOICE ENTRY</div>
+        <div class="window-body">
+          <div class="module-notice">Sale Return is not built yet. Returned stock is not added back automatically.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. PURCHASES PAGE -->
+    <section id="tab-purchases" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">PURCHASE BILL RECEIVING ENTRY</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-4"><label>Select Supplier:</label><select id="pur-supplier" class="desktop-input"><option value="">Select Supplier</option></select></div>
+            <div class="form-group col-4"><label>Supplier Bill / Invoice No:</label><input type="text" id="pur-inv-no" class="desktop-input" placeholder="e.g. BILL-9921"></div>
+          </div>
+          <fieldset class="desktop-fieldset">
+            <legend>Receiving Line Item</legend>
+            <div class="form-row align-end">
+              <div class="form-group col-3"><label>Product:</label><select id="pur-item-select" class="desktop-input"><option value="">Select product...</option></select></div>
+              <div class="form-group col-2"><label>Batch #:</label><input type="text" id="pur-batch" class="desktop-input" placeholder="e.g. B-102"></div>
+              <div class="form-group col-2"><label>Expiry Date:</label><input type="date" id="pur-exp" class="desktop-input"></div>
+              <div class="form-group col-2"><label>Trade Price (TP):</label><input type="number" id="pur-rate" class="desktop-input" value="0.00" min="0" step="0.01"></div>
+              <div class="form-group col-1"><label>Qty:</label><input type="number" id="pur-qty" class="desktop-input" value="1" min="1"></div>
+              <div class="form-group col-1"><label>Bonus:</label><input type="number" id="pur-bonus" class="desktop-input" value="0" min="0"></div>
+              <div class="form-group col-2"><button class="btn btn-primary" style="width:100%" onclick="addPurchaseLine()">Add Item</button></div>
+            </div>
+          </fieldset>
+          <table class="desktop-table">
+            <thead><tr><th>S.No</th><th>Product Title</th><th>Batch #</th><th>Expiry Date</th><th>Rate (Rs)</th><th>Qty</th><th>Bonus</th><th>Net Total (Rs)</th><th>Action</th></tr></thead>
+            <tbody id="pur-items-tbody"><tr><td colspan="9" class="text-center">No receiving items added.</td></tr></tbody>
+          </table>
+          <div class="form-row align-end" style="margin-top:10px; justify-content:flex-end;">
+            <div class="form-group"><label>Bill Total:</label><strong id="pur-total" style="font-size:13px; color:#000080;">Rs 0.00</strong></div>
+            <div class="form-group"><label>Amount Paid Now (blank = full):</label><input type="number" id="pur-paid" class="desktop-input" min="0" step="0.01" placeholder="Full payment" style="width:160px;"></div>
+            <div class="form-group"><button class="btn btn-success" onclick="savePurchase()">Save Purchase &amp; Update Stock</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. CASH RECEIPT VOUCHER PAGE -->
+    <section id="tab-cash_receipt" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">CASH RECEIPT VOUCHER (CUSTOMER COLLECTION)</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-4"><label>Customer Account:</label><select id="crv-party" class="desktop-input"><option value="">Select Customer</option></select></div>
+            <div class="form-group col-4"><label>Amount Received (Rs):</label><input type="number" id="crv-amount" class="desktop-input" value="0.00" min="0" step="0.01"></div>
+            <div class="form-group col-4"><label>Narration / Ref #:</label><input type="text" id="crv-narration" class="desktop-input" placeholder="e.g. Cash received against invoice"></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="postVoucher('Receipt')">Post Cash Receipt Voucher</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. CASH PAYMENT VOUCHER PAGE -->
+    <section id="tab-cash_payment" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">CASH PAYMENT VOUCHER (SUPPLIER PAYMENT)</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-4"><label>Supplier Account:</label><select id="cpv-party" class="desktop-input"><option value="">Select Supplier</option></select></div>
+            <div class="form-group col-4"><label>Amount Paid (Rs):</label><input type="number" id="cpv-amount" class="desktop-input" value="0.00" min="0" step="0.01"></div>
+            <div class="form-group col-4"><label>Narration / Ref #:</label><input type="text" id="cpv-narration" class="desktop-input" placeholder="e.g. Payment to supplier"></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="postVoucher('Payment')">Post Cash Payment Voucher</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. JOURNAL VOUCHER PAGE -->
+    <section id="tab-journal_voucher" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">JOURNAL VOUCHER ENTRY</div>
+        <div class="window-body">
+          <div class="module-notice">Journal Voucher is not built yet (it needs a full Chart of Accounts first).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13. STOCK POSITION REPORT PAGE -->
+    <section id="tab-stock_report" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">STOCK POSITION REPORT</div>
+        <div class="window-body">
+          <div style="margin-bottom:8px;"><button class="btn btn-secondary" onclick="window.print()">Print Report</button></div>
+          <table class="desktop-table">
+            <thead>
+              <tr><th>Item Code</th><th>Product Description</th><th>Company</th><th>Stock Qty</th><th>Min Level</th><th>Cost Rate (TP)</th><th>Retail Rate (RP)</th><th>Stock Value</th><th>Status</th></tr>
+            </thead>
+            <tbody id="stock-report-tbody"><tr><td colspan="9" class="text-center">Loading stock report...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14. STOCK REGISTER PAGE -->
+    <section id="tab-stock_register" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">STOCK REGISTER (ITEM & MOVEMENT REGISTER)</div>
+        <div class="window-body">
+          <table class="desktop-table">
+            <thead><tr><th>Date</th><th>Product Title</th><th>Type / Ref</th><th>In Qty</th><th>Out Qty</th></tr></thead>
+            <tbody id="stock-register-tbody"><tr><td colspan="5" class="text-center">Loading register...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15. DAILY SALES SUMMARY PAGE -->
+    <section id="tab-daily_sales" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">DAILY SALES & CASH CLOSING SUMMARY</div>
+        <div class="window-body">
+          <div style="margin-bottom:8px;"><button class="btn btn-secondary" onclick="window.print()">Print Summary</button></div>
+          <table class="desktop-table">
+            <thead><tr><th>Date</th><th>Total Invoices</th><th>Gross Sales</th><th>Discount</th><th>Net Revenue (Rs)</th></tr></thead>
+            <tbody id="daily-sales-tbody"><tr><td colspan="5" class="text-center">Loading sales summary...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16. SALESMAN PERFORMANCE PAGE -->
+    <section id="tab-salesman_perf" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">SALESMAN PERFORMANCE REPORT</div>
+        <div class="window-body">
+          <table class="desktop-table">
+            <thead><tr><th>Code</th><th>Salesman Title</th><th>Total Invoices</th><th>Total Sales (Rs)</th><th>Commission Earned</th></tr></thead>
+            <tbody id="salesman-perf-tbody"><tr><td colspan="5" class="text-center">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 17. CUSTOMER LEDGER STATEMENT PAGE -->
+    <section id="tab-customer_ledger" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">CUSTOMER LEDGER STATEMENT</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-4"><label>Select Customer / Party:</label><select id="ledger-cust-select" class="desktop-input" onchange="loadCustomerLedger()"><option value="">Select Customer</option></select></div>
+          </div>
+          <table class="desktop-table" style="margin-top:10px;">
+            <thead><tr><th>Date</th><th>Voucher Type</th><th>Ref No</th><th>Debit (Rs)</th><th>Credit (Rs)</th><th>Balance (Rs)</th></tr></thead>
+            <tbody id="customer-ledger-tbody"><tr><td colspan="6" class="text-center">Select customer to view statement.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 18. SUPPLIER PAYABLE LEDGER PAGE -->
+    <section id="tab-supplier_ledger" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">SUPPLIER PAYABLE LEDGER & STATEMENT</div>
+        <div class="window-body">
+          <div class="form-row">
+            <div class="form-group col-4">
+              <label>Select Supplier / Distributor:</label>
+              <select id="ledger-supp-select" class="desktop-input" onchange="loadSupplierLedger()"><option value="">Select Supplier</option></select>
+            </div>
+          </div>
+          <table class="desktop-table" style="margin-top:10px;">
+            <thead><tr><th>Date</th><th>Voucher Type</th><th>Ref No</th><th>Debit (Rs)</th><th>Credit (Rs)</th><th>Balance (Rs)</th></tr></thead>
+            <tbody id="supplier-ledger-tbody"><tr><td colspan="6" class="text-center">Select supplier to view statement.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 19. TRIAL BALANCE PAGE -->
+    <section id="tab-trial_balance" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">TRIAL BALANCE REPORT</div>
+        <div class="window-body">
+          <div class="module-notice">Trial Balance is not built yet. It needs a full double-entry ledger (cash, bank, capital, expenses). Use Customer Ledger, Supplier Ledger and Profit / Loss for real figures.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 20. TRADING & PROFIT LOSS PAGE -->
+    <section id="tab-trading_account" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">TRADING & PROFIT / LOSS ACCOUNT STATEMENT</div>
+        <div class="window-body">
+          <table class="desktop-table">
+            <thead><tr><th>Particulars</th><th>Amount (Rs)</th></tr></thead>
+            <tbody id="pl-tbody"><tr><td colspan="2" class="text-center">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21. TOP 10 REPORT PAGE -->
+    <section id="tab-top_ten" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">TOP 10 PRODUCTS & CUSTOMERS REPORT</div>
+        <div class="window-body">
+          <div class="section-title">Top 10 Best Selling Products (by quantity sold)</div>
+          <table class="desktop-table" style="margin-bottom:15px;">
+            <thead><tr><th>Rank</th><th>Product Title</th><th>Company</th><th>Qty Sold</th><th>Total Value</th></tr></thead>
+            <tbody id="top-products-tbody"><tr><td colspan="5" class="text-center">Loading top products...</td></tr></tbody>
+          </table>
+          <div class="section-title">Top 10 Customers (by sale value)</div>
+          <table class="desktop-table">
+            <thead><tr><th>Rank</th><th>Customer</th><th>Invoices</th><th>Total Value</th></tr></thead>
+            <tbody id="top-customers-tbody"><tr><td colspan="4" class="text-center">Loading top customers...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 22. EXPIRY ALERT REPORT PAGE -->
+    <section id="tab-expiry_report" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">BATCH EXPIRY ALERT REPORT</div>
+        <div class="window-body">
+          <table class="desktop-table">
+            <thead><tr><th>Product Name</th><th>Batch #</th><th>Expiry Date</th><th>Stock Qty</th><th>Expiry Status</th></tr></thead>
+            <tbody id="expiry-tbody"><tr><td colspan="5" class="text-center">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 23. SALES HISTORY LOG PAGE -->
+    <section id="tab-sales_history" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">SALES HISTORY & INVOICE LOG</div>
+        <div class="window-body">
+          <table class="desktop-table">
+            <thead><tr><th>Invoice #</th><th>Date & Time</th><th>Customer / Party Name</th><th>Salesman</th><th>Type</th><th>Payment Mode</th><th>Net Amount (Rs)</th><th>Action</th></tr></thead>
+            <tbody id="sales-history-tbody"><tr><td colspan="8" class="text-center">Loading history log...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 24. BALANCE UPDATE PAGE -->
+    <section id="tab-balance_update" class="tab-content">
+      <div class="window-frame">
+        <div class="window-header">ACCOUNT BALANCE UPDATION & MAINTENANCE</div>
+        <div class="window-body">
+          <p>Recalculate every customer and supplier balance from opening balance + invoices / purchases - vouchers.</p>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="runBalanceRecalc()">Run Balance Updation Routine</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODALS -->
+  <div id="modal-add-product" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">ADD NEW PRODUCT ITEM</div>
+      <div class="modal-body">
+        <div class="form-group"><label>Product Description:</label><input type="text" id="new-prod-name" class="desktop-input"></div>
+        <div class="form-group"><label>Company Title:</label><input type="text" id="new-prod-company" class="desktop-input"></div>
+        <div class="form-row">
+          <div class="form-group col-6"><label>Unit:</label><input type="text" id="new-prod-unit" class="desktop-input" value="Box"></div>
+          <div class="form-group col-6"><label>Pack Size:</label><input type="text" id="new-prod-pack" class="desktop-input" value="1x10"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6"><label>Purchase TP:</label><input type="number" id="new-prod-tp" class="desktop-input" value="0.00"></div>
+          <div class="form-group col-6"><label>Retail RP:</label><input type="number" id="new-prod-rp" class="desktop-input" value="0.00"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6"><label>Initial Stock Qty:</label><input type="number" id="new-prod-stock" class="desktop-input" value="0"></div>
+          <div class="form-group col-6"><label>Min Stock Level:</label><input type="number" id="new-prod-min" class="desktop-input" value="10"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-add-product')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewProduct()">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-add-company" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">ADD NEW COMPANY TITLE</div>
+      <div class="modal-body">
+        <div class="form-group"><label>Company Name:</label><input type="text" id="new-cmp-name" class="desktop-input"></div>
+        <div class="form-group"><label>Address:</label><input type="text" id="new-cmp-addr" class="desktop-input"></div>
+        <div class="form-group"><label>Phone:</label><input type="text" id="new-cmp-phone" class="desktop-input"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-add-company')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewCompany()">Save Company</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-add-customer" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">ADD NEW CUSTOMER / PARTY</div>
+      <div class="modal-body">
+        <div class="form-group"><label>Customer Name:</label><input type="text" id="new-cust-name" class="desktop-input"></div>
+        <div class="form-group"><label>Area / Market:</label><input type="text" id="new-cust-area" class="desktop-input"></div>
+        <div class="form-row">
+          <div class="form-group col-6"><label>Phone Number:</label><input type="text" id="new-cust-phone" class="desktop-input"></div>
+          <div class="form-group col-6"><label>City:</label><input type="text" id="new-cust-city" class="desktop-input" value="Lahore"></div>
+        </div>
+        <div class="form-group"><label>Credit Limit (Rs):</label><input type="number" id="new-cust-credit" class="desktop-input" value="50000"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-add-customer')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewCustomer()">Save Customer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-add-supplier" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">ADD NEW SUPPLIER</div>
+      <div class="modal-body">
+        <div class="form-group"><label>Supplier Name:</label><input type="text" id="new-supp-name" class="desktop-input"></div>
+        <div class="form-group"><label>Office Address:</label><input type="text" id="new-supp-address" class="desktop-input"></div>
+        <div class="form-group"><label>Contact Phone:</label><input type="text" id="new-supp-phone" class="desktop-input"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-add-supplier')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewSupplier()">Save Supplier</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-backup" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">BACKUP DATABASE</div>
+      <div class="modal-body">
+        <p>Creates a dated copy of <strong>pharma.db</strong> in the folder:</p>
+        <input type="text" class="desktop-input" value="SEASOFT\DATA\backups\" style="margin-top:5px; width:100%;" readonly>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-backup')">Cancel</button>
+        <button class="btn btn-primary" onclick="createBackup()">Create Backup</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-settings" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">CONFIGURATION &amp; NETWORK SETTINGS</div>
+      <div class="modal-body">
+        <div class="form-group"><label>Server Address:</label><input type="text" class="desktop-input" value="http://localhost:3000 (this computer only)" readonly></div>
+        <div class="form-group"><label>Database File:</label><input type="text" class="desktop-input" value="SEASOFT\DATA\pharma.db (SQLite)" readonly></div>
+        <div class="form-group"><label>Backups Folder:</label><input type="text" class="desktop-input" value="SEASOFT\DATA\backups\" readonly></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-settings')">Close</button></div>
+    </div>
+  </div>
+
+  <!-- CHANGE USER PASSWORD MODAL -->
+  <div id="modal-change-password" class="modal-overlay">
+    <div class="modal-dialog" style="width: 380px;">
+      <div class="modal-header">CHANGE USER PASSWORD</div>
+      <div class="modal-body" style="padding: 15px;">
+        <div id="change-pwd-msg" style="margin-bottom: 10px; font-weight: bold; text-align: center; display: none;"></div>
+
+        <div class="form-group" style="margin-bottom: 10px;">
+          <label style="font-weight: bold;">Select Target User:</label>
+          <select id="change-pwd-username" class="desktop-input" style="font-weight: bold;">
+            <option value="ADMIN">ADMIN (Administrator)</option>
+            <option value="OPERATOR">OPERATOR (Counter User)</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 10px;">
+          <label style="font-weight: bold;">Current (Old) Password:</label>
+          <input type="password" id="change-pwd-old" class="desktop-input" placeholder="Enter current password (Default: 123)">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 15px;">
+          <label style="font-weight: bold;">New Password:</label>
+          <input type="password" id="change-pwd-new" class="desktop-input" placeholder="Enter new password">
+        </div>
+      </div>
+      <div class="modal-footer" style="text-align: center;">
+        <button class="btn btn-primary" style="padding: 6px 20px;" onclick="performChangePassword()">Save Password</button>
+        <button class="btn btn-secondary" style="padding: 6px 15px; margin-left: 10px;" onclick="closeModal('modal-change-password')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-privacy" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">PRIVACY POLICY</div>
+      <div class="modal-body">
+        <p><strong>MUSHTAQ MEDICINE COMPANY Privacy Policy</strong></p>
+        <p>All database records are preserved strictly on local storage. No external tracking is enabled.</p>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-privacy')">OK</button></div>
+    </div>
+  </div>
+
+  <div id="modal-terms" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">TERMS & CONDITIONS</div>
+      <div class="modal-body">
+        <p><strong>MUSHTAQ MEDICINE COMPANY Operating Terms</strong></p>
+        <p>Designed for pharmaceutical distribution, retail counter billing, and inventory control.</p>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-terms')">OK</button></div>
+    </div>
+  </div>
+
+  <!-- QUICK PARTY LEDGER MODAL -->
+  <div id="modal-view-party-ledger" class="modal-overlay">
+    <div class="modal-dialog" style="width: 850px; max-width: 95%;">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <span id="party-ledger-modal-title">PARTY LEDGER STATEMENT</span>
+        <button class="btn btn-secondary" style="padding: 1px 8px; background: #800000; color: #fff; font-weight: bold; cursor: pointer;" onclick="closeModal('modal-view-party-ledger')">X</button>
+      </div>
+      <div class="modal-body" style="padding: 15px;">
+        <div id="party-ledger-header-box" style="background: #f4f4f4; border: 1px solid #ccc; padding: 10px; margin-bottom: 12px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <div style="font-weight: bold; font-size: 14px; color: #000080;" id="modal-ledger-cust-name">--</div>
+            <div style="font-size: 11px; color: #555;" id="modal-ledger-cust-info">--</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 11px; color: #555;">Outstanding Balance:</div>
+            <div style="font-weight: bold; font-size: 16px; color: #800000;" id="modal-ledger-cust-balance">Rs 0.00</div>
+          </div>
+        </div>
+
+        <div style="max-height: 350px; overflow-y: auto;">
+          <table class="desktop-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Voucher / Invoice Type</th>
+                <th>Ref No</th>
+                <th>Debit (Rs)</th>
+                <th>Credit (Rs)</th>
+                <th>Balance (Rs)</th>
+              </tr>
+            </thead>
+            <tbody id="modal-customer-ledger-tbody">
+              <tr><td colspan="6" class="text-center">Loading party ledger...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <button class="btn btn-secondary" onclick="closeModal('modal-view-party-ledger')">Close</button>
+        <button class="btn btn-primary" onclick="printPartyLedgerFromModal()">Print Ledger Statement</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE RECEIPT TEMPLATE WITH LOGO -->
+  <div id="printable-area" class="printable-invoice">
+    <div class="print-header">
+      <img src="logo.jpg" alt="Mushtaq Medicine Company Logo" style="max-height: 70px; width: auto; margin-bottom: 6px;">
+      <h2>MUSHTAQ MEDICINE COMPANY</h2>
+      <p>Pharma Distribution & Retail Management System</p>
+      <p>Sales Invoice</p>
+      <hr>
+    </div>
+    <div class="print-details">
+      <div><strong>Invoice #:</strong> <span id="print-inv-no">INV-1001</span></div>
+      <div><strong>Date:</strong> <span id="print-date">2026-10-06</span></div>
+      <div><strong>Customer:</strong> <span id="print-customer">Cash Customer</span></div>
+      <div><strong>Payment:</strong> <span id="print-payment">Cash</span></div>
+    </div>
+    <table class="print-table">
+      <thead><tr><th>Item Description</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
+      <tbody id="print-items-tbody"></tbody>
+    </table>
+    <div class="print-totals">
+      <div>Gross Total: <span id="print-gross">Rs 0.00</span></div>
+      <div>Discount Allowed: <span id="print-discount">Rs 0.00</span></div>
+      <div><strong>Net Amount Payable: <span id="print-net">Rs 0.00</span></strong></div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE BARCODE STICKER SHEET CONTAINER WITH BRANDING -->
+  <div id="printable-barcodes" class="printable-barcode-sheet">
+    <div id="printable-barcodes-content"></div>
+  </div>
+
+  <!-- BOTTOM STATUS BAR -->
+  <footer class="app-statusbar">
+    <div class="status-left">
+      <span>Ready</span> | 
+      <a onclick="openModal('modal-privacy')" style="color:#000; text-decoration:underline; cursor:pointer;">Privacy Policy</a> | 
+      <a onclick="openModal('modal-terms')" style="color:#000; text-decoration:underline; cursor:pointer;">Terms & Conditions</a>
+    </div>
+    <div class="status-right">
+      <span>MUSHTAQ MEDICINE COMPANY v2.0 Enterprise</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

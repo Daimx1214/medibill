@@ -1,0 +1,479 @@
+/* EXACT VB6 SEASOFT DESKTOP GUI STYLING - DITTO COPY */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Tahoma", "MS Sans Serif", "Segoe UI", sans-serif;
+  font-size: 11px;
+  border-radius: 0 !important; /* STRICT ZERO ROUNDED CORNERS */
+}
+
+body.desktop-body {
+  background-color: #C7ADA1; /* EXACT VB6 FORM COLOR &H00C7ADA1& */
+  color: #000000;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* TOP TITLE BAR (VB6 DARK BLUE TITLEBAR) */
+.app-titlebar {
+  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  color: #ffffff;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-weight: bold;
+}
+
+.titlebar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.titlebar-right {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.user-badge, .db-badge {
+  background-color: #000080;
+  padding: 1px 6px;
+  border: 1px solid #ffffff;
+}
+
+/* MENUBAR */
+.app-menubar {
+  background-color: #D4D0C8;
+  border-bottom: 1px solid #808080;
+  display: flex;
+  height: 22px;
+}
+
+.menu-item {
+  padding: 3px 8px;
+  cursor: pointer;
+  position: relative;
+  font-weight: normal;
+}
+
+.menu-item:hover {
+  background-color: #000080;
+  color: #ffffff;
+}
+
+.dropdown-content {
+  display: none;
+  position: absolute;
+  top: 22px;
+  left: 0;
+  background-color: #D4D0C8;
+  border: 2px outset #ffffff;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
+  min-width: 220px;
+  z-index: 100;
+}
+
+.dropdown:hover .dropdown-content {
+  display: block;
+}
+
+.dropdown-content a {
+  display: block;
+  padding: 4px 10px;
+  color: #000;
+  text-decoration: none;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.dropdown-content a:hover {
+  background-color: #000080;
+  color: #ffffff;
+}
+
+/* SHORTCUT TOOLBAR */
+.app-toolbar {
+  background-color: #D4D0C8;
+  border-bottom: 2px solid #808080;
+  padding: 3px;
+  display: flex;
+  gap: 3px;
+}
+
+.tool-btn {
+  background-color: #D4D0C8;
+  border: 2px outset #ffffff;
+  padding: 3px 8px;
+  font-weight: bold;
+  cursor: pointer;
+  color: #000;
+}
+
+.tool-btn:active {
+  border-style: inset;
+  background-color: #b0b0b0;
+}
+
+/* WORKSPACE */
+.app-workspace {
+  flex: 1;
+  padding: 6px;
+  overflow: auto;
+  background-color: #C7ADA1;
+}
+
+/* VB6 WINDOW FRAMES */
+.window-frame {
+  background-color: #C7ADA1;
+  border: 2px outset #ffffff;
+  box-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.window-header {
+  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  color: #ffffff;
+  padding: 3px 6px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+
+.window-body {
+  padding: 8px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* TABS CONTROL */
+.tab-content {
+  display: none;
+  height: 100%;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+/* TABLES (VB6 DATAGRID STYLE) */
+.desktop-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #ffffff;
+  border: 2px inset #ffffff;
+}
+
+.desktop-table th {
+  background-color: #D4D0C8;
+  border: 1px solid #808080;
+  padding: 4px;
+  text-align: left;
+  font-weight: bold;
+}
+
+.desktop-table td {
+  border: 1px solid #d0d0d0;
+  padding: 4px;
+}
+
+.desktop-table tr:nth-child(even) {
+  background-color: #f4f4f4;
+}
+
+
+
+/* FORMS & INPUTS */
+.form-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.col-1 { flex: 1; }
+.col-2 { flex: 2; }
+.col-3 { flex: 3; }
+.col-4 { flex: 4; }
+.col-6 { flex: 6; }
+.align-end { align-items: flex-end; }
+
+.desktop-input {
+  background-color: #ffffff;
+  border: 2px inset #ffffff;
+  padding: 3px 5px;
+  outline: none;
+  color: #000;
+}
+
+.desktop-input:focus {
+  background-color: #ffffcc;
+}
+
+.desktop-fieldset {
+  border: 2px groove #ffffff;
+  padding: 6px;
+  margin-bottom: 6px;
+  background-color: #C7ADA1;
+}
+
+.desktop-fieldset legend {
+  font-weight: bold;
+  padding: 0 4px;
+  color: #000080;
+}
+
+/* BUTTONS */
+.btn {
+  border: 2px outset #ffffff;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-weight: bold;
+  display: inline-block;
+  background-color: #D4D0C8;
+  color: #000;
+}
+
+.btn:active {
+  border-style: inset;
+}
+
+.btn-primary { background-color: #000080; color: #fff; border: 2px outset #6666ff; }
+.btn-secondary { background-color: #D4D0C8; color: #000; }
+.btn-success { background-color: #008000; color: #fff; border: 2px outset #66ff66; }
+.btn-danger { background-color: #800000; color: #fff; border: 2px outset #ff6666; }
+
+/* POS SUMMARY */
+.pos-summary-bar {
+  display: flex;
+  gap: 6px;
+  background-color: #D4D0C8;
+  border: 2px inset #ffffff;
+  padding: 6px;
+}
+
+.summary-box {
+  flex: 1;
+  background-color: #fff;
+  border: 1px solid #808080;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-box.highlight {
+  background-color: #ffffcc;
+  border-color: #000080;
+}
+
+.summary-box strong {
+  font-size: 13px;
+  color: #000080;
+}
+
+.text-danger { color: #800000 !important; }
+.text-center { text-align: center; }
+
+/* MODALS */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background-color: rgba(0, 0, 0, 0.4);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal-dialog {
+  background-color: #C7ADA1;
+  border: 3px outset #ffffff;
+  width: 450px;
+  max-width: 90%;
+  box-shadow: 4px 4px 8px rgba(0,0,0,0.4);
+}
+
+.modal-header {
+  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  color: #fff;
+  padding: 4px 8px;
+  font-weight: bold;
+}
+
+.modal-body {
+  padding: 10px;
+}
+
+.modal-footer {
+  padding: 6px 10px;
+  background-color: #D4D0C8;
+  border-top: 2px groove #ffffff;
+  text-align: right;
+}
+
+/* STATUSBAR */
+.app-statusbar {
+  background-color: #D4D0C8;
+  border-top: 2px outset #ffffff;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+/* PRINT STYLES */
+.printable-invoice, .printable-barcode-sheet {
+  display: none;
+}
+
+.barcode-sticker {
+  border: 1px solid #000;
+  padding: 4px;
+  text-align: center;
+  background-color: #fff;
+  display: inline-block;
+  margin: 4px;
+}
+
+/* NOT-YET-BUILT MODULE NOTICE */
+.module-notice {
+  background-color: #ffffcc;
+  border: 2px solid #800000;
+  color: #800000;
+  font-weight: bold;
+  padding: 10px;
+}
+
+.section-title {
+  font-weight: bold;
+  color: #000080;
+  margin: 6px 0 4px;
+}
+
+@media print {
+  /* Never print the app chrome */
+  .app-titlebar, .app-menubar, .app-toolbar, .app-statusbar, .modal-overlay, button, .barcode-scanner-bar {
+    display: none !important;
+  }
+  body.desktop-body {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+  .app-workspace { overflow: visible; padding: 0; background: #fff; }
+  .window-frame { border: none; box-shadow: none; height: auto; background: #fff; }
+  .window-body { overflow: visible; }
+  .desktop-table tr:hover { background: transparent; color: #000; }
+
+  /* Default: print the active report page only */
+  .printable-invoice, .printable-barcode-sheet { display: none !important; }
+
+  /* Invoice printing */
+  body.printing-invoice .app-workspace { display: none !important; }
+  body.printing-invoice .printable-invoice {
+    display: block !important;
+    padding: 20px;
+    font-family: "Courier New", Courier, monospace;
+  }
+  body.printing-invoice .printable-invoice.thermal {
+    width: 72mm;
+    padding: 2mm;
+  }
+  body.printing-invoice .printable-invoice.thermal * { font-size: 10px; }
+
+  /* Barcode sticker printing */
+  body.printing-barcodes .app-workspace { display: none !important; }
+  body.printing-barcodes .printable-barcode-sheet {
+    display: flex !important;
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+
+  .print-header { text-align: center; margin-bottom: 10px; }
+  .print-details { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; font-size: 11px; }
+  .print-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  .print-table th, .print-table td { border: 1px solid #000; padding: 4px; text-align: left; }
+  .print-totals { text-align: right; font-size: 12px; }
+}
+
+/* MEDICINE SEARCH AUTOCOMPLETE DROPDOWN STYLING */
+.search-dropdown-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 250px;
+  overflow-y: auto;
+  background-color: #ffffff;
+  border: 2px solid #000080;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  z-index: 1000;
+}
+
+.search-dropdown-item {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e0e0e0;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.search-dropdown-item:hover, .search-dropdown-item.selected {
+  background-color: #e6f2ff !important;
+  color: #000080 !important;
+  border-left: 4px solid #000080 !important;
+}
+
+.search-dropdown-item:hover .item-code,
+.search-dropdown-item.selected .item-code {
+  color: #000080 !important;
+}
+
+.prev-price-flag {
+  background-color: #e6f7ff;
+  border: 1px solid #1890ff;
+  color: #0050b3;
+  padding: 1px 4px;
+  font-size: 10px;
+  font-weight: bold;
+  border-radius: 2px !important;
+  display: inline-block;
+  margin-left: 6px;
+}
+
+/* INLINE TABLE EDITABLE INPUTS */
+.inline-edit-input {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid #7a7a7a;
+  background-color: #ffffff;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.inline-edit-input:focus {
+  border-color: #000080;
+  background-color: #ffffcc;
+  outline: none;
+}

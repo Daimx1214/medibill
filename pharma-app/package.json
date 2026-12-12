@@ -1,0 +1,13 @@
+{
+  "name": "mushtaq-medicine-company",
+  "version": "2.0.0",
+  "description": "MUSHTAQ MEDICINE COMPANY Pharma Distribution & Accounting Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "sqlite3": "^5.1.7"
+  }
+}
